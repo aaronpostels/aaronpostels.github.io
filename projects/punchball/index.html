@@ -14,6 +14,9 @@
         height: 100%;
         background: #000;
         overflow: hidden;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -92,7 +95,7 @@
       <canvas id="unity-canvas" width="1920" height="1080" tabindex="-1"></canvas>
       <div id="start">
         <button type="button" id="play">Play Punchball!</button>
-        <p>Keyboard or gamepad needed. A/D move, W/Space jump, F or left click punch, Esc pause, F11 fullscreen.</p>
+        <p>Desktop: A/D move, W/Space jump, F or click punch, Esc pause, F11 fullscreen. Mobile: on-screen touch controls.</p>
         <p>Online 2-player lobbies use Cloudflare Workers for room matchmaking and WebRTC peer-to-peer connections (your IP address is exchanged to connect to your opponent).</p>
       </div>
       <div id="unity-loading-bar">
@@ -136,12 +139,7 @@
           alert(message);
         });
       };
-      // Desktop only: phones and tablets never load the game.
-      if (matchMedia("(hover: none) and (pointer: coarse)").matches) {
-        document.querySelector("#play").remove();
-        document.querySelector("#start p").textContent = "Punchball is playable on desktop only. It needs a keyboard or gamepad.";
-        document.querySelector("#start p + p").remove();
-      } else document.querySelector("#play").onclick = () => {
+      document.querySelector("#play").onclick = () => {
         document.querySelector("#start").remove();
         document.body.appendChild(script);
       };
