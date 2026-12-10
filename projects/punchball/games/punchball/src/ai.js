@@ -28,13 +28,13 @@ import {
 
 const PROFILES                                  = {
   Easy: {
-    reactionTime: 0.44,
-    predictionTime: 0.22,
-    positionError: 1.2,
-    aggression: 0.35,
-    mistakeChance: 0.24,
-    reflexHitChance: 0.28,
-    attackCooldown: 0.55,
+    reactionTime: 0.72,
+    predictionTime: 0.08,
+    positionError: 2.2,
+    aggression: 0.18,
+    mistakeChance: 0.42,
+    reflexHitChance: 0.14,
+    attackCooldown: 0.95,
   },
   Normal: {
     reactionTime: 0.26,
@@ -390,7 +390,7 @@ export function updateAi(
         attackPressed = true;
         ai.nextAttackTime = nowSeconds + profile.attackCooldown;
       } else {
-        ai.nextReflexRollTime = nowSeconds + 0.24;
+        ai.nextReflexRollTime = nowSeconds + (ai.difficulty === 'Easy' ? 0.38 : 0.24);
       }
     }
   }

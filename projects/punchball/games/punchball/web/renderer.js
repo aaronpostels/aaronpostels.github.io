@@ -92,7 +92,7 @@ export class PunchballRenderer {
 
   // Reusable per-frame vertex scratch buffers
           flatDynData = new Float32Array(16384 * 6);
-          glowDynData = new Float32Array(256 * 8);
+          glowDynData = new Float32Array(512 * 8);
           leftPlayerQuad = new Float32Array(6 * 4);
           rightPlayerQuad = new Float32Array(6 * 4);
           blockVertData = new Float32Array(10 * 6 * 17);
@@ -562,10 +562,41 @@ export class PunchballRenderer {
     }
     const shardFloatEnd = fOff;
 
+    // Expanding shockwave rings (additive)
+    const ringFloatStart = fOff;
+    const ringSegs = 28;
+    for (const rg of fx.rings) {
+      const p = 1 - Math.max(0, Math.min(1, rg.remaining / rg.lifetime));
+      const ease = 1 - (1 - p) * (1 - p) * (1 - p);
+      const rad = lerp(rg.startRadius, rg.endRadius, ease);
+      const halfThick = rg.thickness * (1 - p * 0.72) * 0.5;
+      const rIn = Math.max(0.01, rad - halfThick);
+      const rOut = rad + halfThick;
+      const a = rg.alpha * (1 - p) * (1 - p);
+      const c                                   = [srgbToLin(rg.r), srgbToLin(rg.g), srgbToLin(rg.b), a];
+      for (let i = 0; i < ringSegs; i++) {
+        const a0 = (i / ringSegs) * Math.PI * 2;
+        const a1 = ((i + 1) / ringSegs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        pushFlatQuad(
+          [
+            rg.x + c0 * rIn, rg.y + s0 * rIn,
+            rg.x + c0 * rOut, rg.y + s0 * rOut,
+            rg.x + c1 * rOut, rg.y + s1 * rOut,
+            rg.x + c1 * rIn, rg.y + s1 * rIn,
+          ],
+          c,
+        );
+      }
+    }
+    const ringFloatEnd = fOff;
+
     // Additive radial glows
     let gOff = 0;
     const gBuf = this.glowDynData;
     const pushGlow = (cx        , cy        , w        , h        , col      , alpha        )       => {
+      if (gOff + 6 * 8 > gBuf.length) return;
       const lc = linColor(col, alpha);
       const hw = w * 0.5, hh = h * 0.5;
       const pts                                          = [
@@ -583,6 +614,12 @@ export class PunchballRenderer {
     pushGlow(rx, ry, 1.22 * PLAYER_SCALE * RADIAL_GLOW_UNIT, 1.34 * PLAYER_SCALE * RADIAL_GLOW_UNIT, THEME.pinkGlow, THEME.pinkGlow[3]);
     const bGlowSize = lerp(1.45, 2.15, ballEnergy) * BALL_SCALE * RADIAL_GLOW_UNIT;
     pushGlow(bx, by, bGlowSize, bGlowSize, ballGlowCol, ballGlowAlpha);
+    for (const fl of fx.flashes) {
+      const p = 1 - Math.max(0, Math.min(1, fl.remaining / fl.lifetime));
+      const sz = fl.size * lerp(0.55, 1.35, p);
+      const a = fl.alpha * (1 - p) * (1 - p);
+      pushGlow(fl.x, fl.y, sz, sz, [fl.r, fl.g, fl.b, 1], a);
+    }
 
     // Pulsing HUD glow uniforms
     const hudPulse = 0.22 * (0.9 + Math.sin(unscaledTime * 1.6) * 0.1);
@@ -657,9 +694,12 @@ export class PunchballRenderer {
     // 8. Stylized Ball
     this.r2d.drawCustomMesh2D('stylized_ball', this.ballQuadData, this.ballStyle, 7, { vertexCount: 6 });
 
-    // 9. Impact Shards
+    // 9. Impact Shards & Additive Shockwave Rings
     if (shardFloatEnd > shardFloatStart) {
       this.r2d.drawCustomMesh2D('flat_poly', fBuf.subarray(shardFloatStart, shardFloatEnd), null, 8);
+    }
+    if (ringFloatEnd > ringFloatStart) {
+      this.r2d.drawCustomMesh2D('flat_poly', fBuf.subarray(ringFloatStart, ringFloatEnd), null, 8.5, { blend: 'additive' });
     }
 
     // 10. HUD Border SDF Glow

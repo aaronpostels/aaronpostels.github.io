@@ -53,16 +53,18 @@ const ATTACK_ACTIVE_MAX = 10; // 0.16s
 export const HITBOX_OFFSET_X = 0; // 0.0 (centered around player, non-directional)
 export const HITBOX_HALF_W = 6554; // 1.60 (size 3.20)
 export const HITBOX_HALF_H = 6144; // 1.50 (size 3.00)
-const BASE_LAUNCH_SPEED = 43008; // 10.5
+const BASE_LAUNCH_SPEED = 57344; // 14.0
 
 // Ball (Q12)
 const BALL_MIN_SPEED = 3072; // 0.75
 export const BALL_MAX_SPEED = 294912; // 72.0
-const FLAT_PUNCH_SPEED = 9011; // 2.2
+const FLAT_PUNCH_SPEED = 15565; // 3.8
 const BALL_GRAVITY_TICK = 201; // 0.30 * 9.81 / 60
 const SHIELD_BOUNCE_SPEED = 20480; // 5.0
 const LOW_BALL_FLOOR_Y = -19046; // -4.65
 export const HIT_STOP_SPEED_THRESHOLD = 24.0;
+export const SHIELD_AOE_SPEED = 106496; // 26.0 in Q12
+const SHIELD_MEGA_AOE_SPEED = 172032; // 42.0 in Q12
 
 // Blocks & Match
 export const MAX_BLOCK_HEALTH = 100;
@@ -429,7 +431,7 @@ function applyBallPunch(
   s.ball.activeGravity = 1;
 
   const curSpeed = magnitude(s.ball.velX, s.ball.velY);
-  const multPercent = stole ? 15 : 12;
+  const multPercent = stole ? 12 : 9;
   const gained = FLAT_PUNCH_SPEED + Math.trunc((curSpeed * multPercent) / 100);
   let launchSpeed = curSpeed < 410 ? BASE_LAUNCH_SPEED : Math.max(BASE_LAUNCH_SPEED, curSpeed + gained);
   launchSpeed = clamp(launchSpeed, BALL_MIN_SPEED, BALL_MAX_SPEED);
@@ -559,7 +561,7 @@ function checkShieldCollisions(s                   , ev                )        
     const ratioQ12 = Math.trunc((speed * ONE) / 57344); // speed / 14.0 in Q12
     const r2 = Math.trunc((ratioQ12 * ratioQ12) / ONE);
     const r25 = Math.trunc((r2 * intSqrt(ratioQ12 * ONE)) / ONE);
-    const dmg = Math.max(1, Math.trunc((2048 + r25 * 26) / ONE));
+    const dmg = Math.max(1, 14 + Math.trunc((r25 * 24) / ONE));
 
     block.health = Math.max(0, block.health - dmg);
     block.lastDamagedTick = s.tick & 0xffff;
@@ -575,6 +577,30 @@ function checkShieldCollisions(s                   , ev                )        
     ev.shieldImpactSpeed = speed;
 
     if (block.health <= 0) ev.brokenBlocksMask |= 1 << i;
+
+    // Area-of-effect splash damage on super-fast shield impacts
+    if (speed >= SHIELD_AOE_SPEED) {
+      const sideStart = side === 0 ? 0 : 5;
+      const applySplash = (offset        , pct        )       => {
+        const nLocal = idxOnSide + offset;
+        if (nLocal < 0 || nLocal >= 5) return;
+        const nIdx = sideStart + nLocal;
+        const nb = s.blocks[nIdx] ;
+        if (nb.health <= 0) return;
+        const splashDmg = Math.max(1, Math.trunc((dmg * pct) / 100));
+        nb.health = Math.max(0, nb.health - splashDmg);
+        nb.lastDamagedTick = s.tick & 0xffff;
+        nb.damagedRecently = 1;
+        nb.regenCarry = 0;
+        if (nb.health <= 0) ev.brokenBlocksMask |= 1 << nIdx;
+      };
+      applySplash(-1, 55);
+      applySplash(1, 55);
+      if (speed >= SHIELD_MEGA_AOE_SPEED) {
+        applySplash(-2, 30);
+        applySplash(2, 30);
+      }
+    }
 
     s.ball.owner = side;
     const vertOffQ12 = clamp(Math.trunc(((s.ball.posY - by) * ONE) / SHIELD_HALF_H), -ONE, ONE);
