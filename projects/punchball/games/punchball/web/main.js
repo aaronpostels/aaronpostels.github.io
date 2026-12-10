@@ -18,19 +18,19 @@ import {
                    
                          
                       
-} from '../src/sim.js?v=7875b94e83';
-import { createAiState, updateAi,                   } from '../src/ai.js?v=7875b94e83';
-import { THEME } from '../src/theme.js?v=7875b94e83';
-import { ArenaEffects } from './effects.js?v=7875b94e83';
-import { InputCollector } from './input.js?v=7875b94e83';
+} from '../src/sim.js?v=d52a89891c';
+import { createAiState, updateAi,                   } from '../src/ai.js?v=d52a89891c';
+import { THEME } from '../src/theme.js?v=d52a89891c';
+import { ArenaEffects } from './effects.js?v=d52a89891c';
+import { InputCollector } from './input.js?v=d52a89891c';
 import {
   PunchballOnlineSession,
   getInviteRoomCodeFromSearch,
   sanitizeRoomCode,
-} from './net.js?v=7875b94e83';
-import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=7875b94e83';
-import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=7875b94e83';
-import { PunchballRenderer,                    } from './renderer.js?v=7875b94e83';
+} from './net.js?v=d52a89891c';
+import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=d52a89891c';
+import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=d52a89891c';
+import { PunchballRenderer,                    } from './renderer.js?v=d52a89891c';
 
                                                                  
                                                   
@@ -132,7 +132,17 @@ async function main()                {
     throw err;
   }
 
-  const input = new InputCollector(window);
+  const controlsHintEl = document.getElementById('controls-hint');
+  const syncTouchUiState = (isTouch         )       => {
+    document.body.classList.toggle('touch-ui', isTouch);
+    if (controlsHintEl) {
+      controlsHintEl.textContent = isTouch
+        ? 'LEFT SIDE: DRAG TO MOVE & SLIDE UP TO JUMP  •  RIGHT SIDE: TAP / SWIPE JUMP ↔ PUNCH'
+        : 'MOVE: A/D or ARROWS  •  JUMP: SPACE/W/UP  •  PUNCH: F / CLICK / ENTER  •  ESC: PAUSE';
+    }
+  };
+  const input = new InputCollector(window, syncTouchUiState);
+  syncTouchUiState(input.isTouchModality);
   const sim = createInitialState();
   sim.countdownTicks = 0; // Start attract demo immediately behind menus
   let renderSim                    = sim;

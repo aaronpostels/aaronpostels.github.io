@@ -1,4 +1,4 @@
-import { loadWgsl } from "../../render-core/wgsl.js?v=7875b94e83";
+import { loadWgsl } from "../../render-core/wgsl.js?v=d52a89891c";
 // 2D lights: point lights in world units that light the sprite target after the 2D pass.
 // ponytail: the stencil mask holds 255 light numbers; frames with more shadowed lights clear it every 255 lights.
 
@@ -100,7 +100,7 @@ export function pixelToWorld2D(cam                   , px        , py        , w
   return [cam[0] + (ndcX * cam[4] * 0.5) / cam[2], cam[1] + (ndcY * cam[5] * 0.5) / cam[2]];
 }
 
-export const LIGHT2D_WGSL         = await loadWgsl(new URL('../shaders/light_2d.wgsl?v=7875b94e83', import.meta.url), { validate: true });
+export const LIGHT2D_WGSL         = await loadWgsl(new URL('../shaders/light_2d.wgsl?v=d52a89891c', import.meta.url), { validate: true });
 
                                
                          

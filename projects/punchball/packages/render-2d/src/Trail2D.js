@@ -1,4 +1,4 @@
-import { loadWgsl } from "../../render-core/wgsl.js?v=7875b94e83";
+import { loadWgsl } from "../../render-core/wgsl.js?v=d52a89891c";
 
                                                                      
 
@@ -40,7 +40,7 @@ export const TRAIL2D_VERTEX_LAYOUT                        = {
 };
 
 export const TRAIL2D_SHADER_PATH = "packages/render-2d/shaders/trail_2d.wgsl";
-export const TRAIL2D_SHADER_URL      = new URL("../shaders/trail_2d.wgsl?v=7875b94e83", import.meta.url);
+export const TRAIL2D_SHADER_URL      = new URL("../shaders/trail_2d.wgsl?v=d52a89891c", import.meta.url);
 export const TRAIL2D_WGSL         = await loadWgsl(TRAIL2D_SHADER_URL, { validate: true });
 
                       

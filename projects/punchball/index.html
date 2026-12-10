@@ -35,16 +35,16 @@
     display: none;
     position: fixed;
     left: max(12px, env(safe-area-inset-left));
-    top: max(12px, env(safe-area-inset-top));
-    height: 44px;
-    padding: 0 14px;
-    background: rgba(4, 8, 17, 0.82);
-    border: 2px solid rgba(0, 229, 255, 0.75);
+    top: max(10px, env(safe-area-inset-top));
+    height: 38px;
+    padding: 0 12px;
+    background: rgba(4, 8, 17, 0.72);
+    border: 1.5px solid rgba(0, 229, 255, 0.72);
     border-radius: 8px;
     color: #fff;
     font-family: inherit;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 14px;
     letter-spacing: 0.08em;
     cursor: pointer;
     z-index: 300;
@@ -836,6 +836,216 @@
     color: #adc2dc;
     margin-bottom: 4px;
   }
+
+  /* Touch / Mobile UI Scale-Up centered inside fixed 1920x1080 16:9 stage */
+  body.touch-ui #menu-overlay,
+  body.touch-ui #lobby-overlay {
+    padding-top: 172px;
+  }
+  body.touch-ui .logo-stack {
+    width: 1000px;
+    height: 161.2px;
+  }
+  body.touch-ui #logo-stack {
+    margin-bottom: 84px;
+  }
+  body.touch-ui #lobby-logo-stack {
+    margin-bottom: 32px;
+  }
+  body.touch-ui .menu-row {
+    width: 1760px;
+    gap: 34px;
+  }
+  body.touch-ui .player-card {
+    width: 550px;
+    flex: 0 0 550px;
+    height: 332px;
+    padding: 24px 22px 20px;
+  }
+  body.touch-ui .card-title {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+  body.touch-ui .card-divider {
+    margin-bottom: 18px;
+  }
+  body.touch-ui .selector-row {
+    height: 82px;
+  }
+  body.touch-ui .arrow-btn {
+    width: 82px;
+    height: 78px;
+    font-size: 52px;
+  }
+  body.touch-ui .choice-label {
+    font-size: 36px;
+  }
+  body.touch-ui .diff-wrap {
+    margin-top: 16px;
+  }
+  body.touch-ui .diff-btn {
+    min-width: 240px;
+    height: 58px;
+    font-size: 26px;
+  }
+  body.touch-ui .diff-popup {
+    bottom: 66px;
+    width: 240px;
+  }
+  body.touch-ui .diff-opt {
+    height: 56px;
+    font-size: 25px;
+  }
+  body.touch-ui .center-col {
+    width: 592px;
+    flex: 0 0 592px;
+    gap: 16px;
+  }
+  body.touch-ui .start-btn {
+    height: 128px;
+    font-size: 52px;
+  }
+  body.touch-ui .online-btn {
+    height: 92px;
+    font-size: 36px;
+  }
+  body.touch-ui .rules-btn {
+    height: 80px;
+    font-size: 28px;
+    padding: 0 22px;
+  }
+  body.touch-ui .rules-btn-tag {
+    font-size: 24px;
+  }
+  body.touch-ui .controls-hint {
+    margin-top: 34px;
+    font-size: 26px;
+  }
+
+  body.touch-ui .lobby-card {
+    width: 1320px;
+    height: 500px;
+    padding: 24px 46px 28px;
+  }
+  body.touch-ui .lobby-sublabel {
+    font-size: 26px;
+  }
+  body.touch-ui .join-row,
+  body.touch-ui #join-code-input,
+  body.touch-ui #btn-host,
+  body.touch-ui #btn-join {
+    height: 92px;
+    font-size: 38px;
+  }
+  body.touch-ui .lobby-btn {
+    font-size: 34px;
+  }
+  body.touch-ui .lobby-btn.small {
+    font-size: 25px;
+  }
+  body.touch-ui #lobby-notice,
+  body.touch-ui #lobby-status,
+  body.touch-ui .lobby-rules-row {
+    font-size: 26px;
+  }
+  body.touch-ui #lobby-code {
+    font-size: 60px;
+    margin-bottom: 10px;
+  }
+  body.touch-ui #btn-copy-invite {
+    width: 440px;
+    height: 66px;
+    margin-bottom: 12px;
+  }
+  body.touch-ui #btn-lobby-rules {
+    height: 52px;
+    padding: 0 22px;
+    font-size: 23px;
+  }
+  body.touch-ui #btn-online-start {
+    width: 460px;
+    height: 84px;
+  }
+  body.touch-ui #btn-leave-room {
+    min-width: 260px;
+    height: 84px;
+  }
+  body.touch-ui #btn-lobby-back {
+    margin-top: 20px;
+    width: 360px;
+    height: 74px;
+  }
+
+  body.touch-ui .pause-card {
+    width: 780px;
+    padding: 36px 48px 42px;
+    gap: 26px;
+  }
+  body.touch-ui .pause-btn {
+    height: 98px;
+    font-size: 40px;
+  }
+  body.touch-ui .win-card {
+    width: 860px;
+    padding: 36px 50px 42px;
+    gap: 20px;
+  }
+  body.touch-ui #win-kicker,
+  body.touch-ui #win-wait-note {
+    font-size: 26px;
+  }
+  body.touch-ui #win-title {
+    font-size: 76px;
+  }
+  body.touch-ui .win-score-row {
+    font-size: 90px;
+  }
+
+  body.touch-ui .rules-card {
+    width: 1460px;
+    padding: 28px 42px 32px;
+    gap: 20px;
+  }
+  body.touch-ui .preset-btn {
+    height: 56px;
+    padding: 0 22px;
+    font-size: 24px;
+  }
+  body.touch-ui .rules-grid {
+    gap: 18px 32px;
+  }
+  body.touch-ui .rule-item {
+    padding: 16px 22px 20px;
+    gap: 14px;
+  }
+  body.touch-ui .rule-label {
+    font-size: 28px;
+  }
+  body.touch-ui .rule-val {
+    font-size: 30px;
+  }
+  body.touch-ui .rule-slider {
+    height: 16px;
+  }
+  body.touch-ui .rule-slider::-webkit-slider-thumb {
+    width: 30px;
+    height: 38px;
+  }
+  body.touch-ui .rule-slider::-moz-range-thumb {
+    width: 30px;
+    height: 38px;
+  }
+  body.touch-ui .toggle-pill {
+    height: 58px;
+    font-size: 26px;
+  }
+  body.touch-ui .rules-footer .pause-btn {
+    height: 82px;
+    font-size: 34px;
+  }
+  body.touch-ui #btn-rules-reset {
+    width: 380px;
+  }
 </style>
 </head>
 <body>
@@ -906,7 +1116,7 @@
       </div>
     </div>
   </div>
-  <div class="controls-hint">MOVE: A/D or ARROWS &nbsp;•&nbsp; JUMP: SPACE/W/UP &nbsp;•&nbsp; PUNCH: F / CLICK / ENTER &nbsp;•&nbsp; ESC: PAUSE</div>
+  <div id="controls-hint" class="controls-hint">MOVE: A/D or ARROWS &nbsp;•&nbsp; JUMP: SPACE/W/UP &nbsp;•&nbsp; PUNCH: F / CLICK / ENTER &nbsp;•&nbsp; ESC: PAUSE</div>
 </div>
 
 <div id="lobby-overlay">
@@ -1045,6 +1255,14 @@
 
 <script>
   (function () {
+    var touchPrimary = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse) and (hover: none)').matches);
+    if (touchPrimary) {
+      document.body.classList.add('touch-ui');
+      var hint = document.getElementById('controls-hint');
+      if (hint) {
+        hint.textContent = 'LEFT SIDE: DRAG TO MOVE & SLIDE UP TO JUMP  •  RIGHT SIDE: TAP / SWIPE JUMP ↔ PUNCH';
+      }
+    }
     var stage = document.getElementById('ui-stage');
     if (!stage) return;
     var w = window.innerWidth, h = window.innerHeight;
@@ -1054,6 +1272,6 @@
     stage.style.visibility = 'visible';
   })();
 </script>
-<script type="module" src="./games/punchball/web/main.js?v=7875b94e83"></script>
+<script type="module" src="./games/punchball/web/main.js?v=d52a89891c"></script>
 </body>
 </html>

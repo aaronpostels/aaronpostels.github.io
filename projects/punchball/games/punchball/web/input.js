@@ -1,21 +1,270 @@
-// 1:1 port of PlayerInputSource.cs for Keyboard, Mouse, Web Gamepad API, and Mobile Touch (VirtualPad).
+// 1:1 port of PlayerInputSource.cs for Keyboard, Mouse, Web Gamepad API, and Mobile Touch.
 
-import {
-  TouchModalityWatcher,
-  VirtualPad,
-                          
-                            
-} from '../../../packages/runtime/VirtualPad.js?v=7875b94e83';
+import { TouchModalityWatcher } from '../../../packages/runtime/VirtualPad.js?v=d52a89891c';
                                                  
 
-const VPAD_DEADZONE = 0.18;
+const STICK_RADIUS = 38;
+const STICK_FOLLOW_RADIUS = 48;
+const STICK_DEADZONE_X = 0.2;
+const STICK_JUMP_Y = -0.45;
+const STICK_DOWN_Y = 0.48;
+const SWIPE_HYSTERESIS_PX = 5;
 
-const VPAD_CONTROLS                       = [
-  { id: 'vpad-stick', kind: 'stick', x: 'moveX', y: 'moveY' },
-  { id: 'vpad-jump', kind: 'button', name: 'jump' },
-  { id: 'vpad-punch', kind: 'button', name: 'punch' },
-  { id: 'vpad-pause', kind: 'button', name: 'pause' },
-];
+                                             
+
+                                 
+                
+                 
+                     
+                     
+                     
+                      
+                      
+                       
+                       
+                     
+                     
+                       
+ 
+
+                                   
+                      
+                    
+                    
+                        
+                        
+                       
+                     
+                     
+                     
+                     
+                     
+                     
+                         
+                          
+                           
+ 
+
+export function computeTouchPadLayout(width        , height        )                 {
+  const w = Math.max(320, width);
+  const h = Math.max(240, height);
+  const buttonSize = 58;
+  const punchCenterX = w - 54;
+  const punchCenterY = h - 84;
+  const jumpCenterX = w - 144;
+  const jumpCenterY = h - 60;
+  return {
+    width: w,
+    height: h,
+    stickRestX: 80,
+    stickRestY: h - 76,
+    buttonSize,
+    jumpCenterX,
+    jumpCenterY,
+    punchCenterX,
+    punchCenterY,
+    actionMinX: Math.max(w * 0.5, jumpCenterX - 108),
+    actionMinY: Math.max(76, Math.min(jumpCenterY, punchCenterY) - 108),
+    pauseHitSize: 74,
+  };
+}
+
+function clamp(v        , min        , max        )         {
+  return Math.max(min, Math.min(max, v));
+}
+
+export class PunchballTouchPad {
+          layout                ;
+          stickPointerId                = null;
+          stickBaseX = 0;
+          stickBaseY = 0;
+          stickCurX = 0;
+          stickCurY = 0;
+          rightPointers = new Map                              ();
+          pausePointerId                = null;
+          pendingPunchTap = false;
+          pendingJumpTap = false;
+          pendingPauseTap = false;
+
+  constructor(width = 844, height = 390) {
+    this.layout = computeTouchPadLayout(width, height);
+    this.stickBaseX = this.layout.stickRestX;
+    this.stickBaseY = this.layout.stickRestY;
+    this.stickCurX = this.stickBaseX;
+    this.stickCurY = this.stickBaseY;
+  }
+
+  setViewport(width        , height        )                 {
+    this.layout = computeTouchPadLayout(width, height);
+    if (this.stickPointerId === null) {
+      this.stickBaseX = this.layout.stickRestX;
+      this.stickBaseY = this.layout.stickRestY;
+      this.stickCurX = this.stickBaseX;
+      this.stickCurY = this.stickBaseY;
+    }
+    return this.layout;
+  }
+
+  getLayout()                 {
+    return this.layout;
+  }
+
+  hasPointer(pointerId        )          {
+    return (
+      this.stickPointerId === pointerId ||
+      this.pausePointerId === pointerId ||
+      this.rightPointers.has(pointerId)
+    );
+  }
+
+          pickRightButton(x        , y        , current                      )                       {
+    const l = this.layout;
+    if (x < l.actionMinX || x > l.width || y < l.actionMinY || y > l.height) {
+      return null;
+    }
+    const dJump = Math.hypot(x - l.jumpCenterX, y - l.jumpCenterY);
+    const dPunch = Math.hypot(x - l.punchCenterX, y - l.punchCenterY);
+    if (current === 'jump') {
+      return dPunch + SWIPE_HYSTERESIS_PX < dJump ? 'punch' : 'jump';
+    }
+    if (current === 'punch') {
+      return dJump + SWIPE_HYSTERESIS_PX < dPunch ? 'jump' : 'punch';
+    }
+    return dJump <= dPunch ? 'jump' : 'punch';
+  }
+
+          activateButton(btn                      )       {
+    if (btn === 'punch') this.pendingPunchTap = true;
+    else if (btn === 'jump') this.pendingJumpTap = true;
+  }
+
+  pointerDown(pointerId        , x        , y        )       {
+    const l = this.layout;
+    if (x < l.width * 0.5) {
+      if (this.stickPointerId === null) {
+        this.stickPointerId = pointerId;
+        this.stickBaseX = x;
+        this.stickBaseY = y;
+        this.stickCurX = x;
+        this.stickCurY = y;
+      }
+      return;
+    }
+
+    if (x >= l.width - l.pauseHitSize && y <= l.pauseHitSize) {
+      this.pausePointerId = pointerId;
+      this.pendingPauseTap = true;
+      return;
+    }
+
+    const btn = this.pickRightButton(x, y, null);
+    this.rightPointers.set(pointerId, btn);
+    this.activateButton(btn);
+  }
+
+  pointerMove(pointerId        , x        , y        )       {
+    if (pointerId === this.stickPointerId) {
+      const l = this.layout;
+      const dx = x - this.stickBaseX;
+      const dy = y - this.stickBaseY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > STICK_FOLLOW_RADIUS) {
+        const pull = (dist - STICK_FOLLOW_RADIUS) / dist;
+        this.stickBaseX = clamp(this.stickBaseX + dx * pull, 16, l.width * 0.5);
+        this.stickBaseY = clamp(this.stickBaseY + dy * pull, 16, l.height - 16);
+      }
+      this.stickCurX = x;
+      this.stickCurY = y;
+      if ((y - this.stickBaseY) / STICK_RADIUS <= STICK_JUMP_Y) {
+        this.pendingJumpTap = true;
+      }
+      return;
+    }
+
+    if (this.rightPointers.has(pointerId)) {
+      const prev = this.rightPointers.get(pointerId) ?? null;
+      const next = this.pickRightButton(x, y, prev);
+      if (next !== prev) {
+        this.rightPointers.set(pointerId, next);
+        this.activateButton(next);
+      }
+    }
+  }
+
+  pointerUp(pointerId        )       {
+    if (pointerId === this.stickPointerId) {
+      this.stickPointerId = null;
+      this.stickBaseX = this.layout.stickRestX;
+      this.stickBaseY = this.layout.stickRestY;
+      this.stickCurX = this.stickBaseX;
+      this.stickCurY = this.stickBaseY;
+      return;
+    }
+    if (pointerId === this.pausePointerId) {
+      this.pausePointerId = null;
+      return;
+    }
+    this.rightPointers.delete(pointerId);
+  }
+
+  snapshot()                   {
+    const stickActive = this.stickPointerId !== null;
+    const dx = stickActive ? this.stickCurX - this.stickBaseX : 0;
+    const dy = stickActive ? this.stickCurY - this.stickBaseY : 0;
+    const moveX = clamp(dx / STICK_RADIUS, -1, 1);
+    const moveY = clamp(dy / STICK_RADIUS, -1, 1);
+    const moveDir             =
+      moveX < -STICK_DEADZONE_X ? -1 : moveX > STICK_DEADZONE_X ? 1 : 0;
+    const stickJumpHeld = stickActive && moveY <= STICK_JUMP_Y;
+    const downHeld = stickActive && moveY >= STICK_DOWN_Y;
+
+    let jumpButtonDown = false;
+    let punchButtonDown = false;
+    for (const btn of this.rightPointers.values()) {
+      if (btn === 'jump') jumpButtonDown = true;
+      else if (btn === 'punch') punchButtonDown = true;
+    }
+
+    const knobDist = Math.hypot(dx, dy);
+    const knobScale = knobDist > STICK_RADIUS ? STICK_RADIUS / knobDist : 1;
+    return {
+      moveDir,
+      jumpHeld: stickJumpHeld || jumpButtonDown || this.pendingJumpTap,
+      downHeld,
+      punchPressed: this.pendingPunchTap,
+      pausePressed: this.pendingPauseTap,
+      stickActive,
+      stickBaseX: this.stickBaseX,
+      stickBaseY: this.stickBaseY,
+      stickKnobX: this.stickBaseX + dx * knobScale,
+      stickKnobY: this.stickBaseY + dy * knobScale,
+      stickMoveX: moveX,
+      stickMoveY: moveY,
+      stickJumpHeld,
+      jumpButtonDown,
+      punchButtonDown,
+    };
+  }
+
+  consumeFrameEdges()       {
+    this.pendingPunchTap = false;
+    this.pendingJumpTap = false;
+    this.pendingPauseTap = false;
+  }
+
+  reset()       {
+    this.stickPointerId = null;
+    this.pausePointerId = null;
+    this.rightPointers.clear();
+    this.pendingPunchTap = false;
+    this.pendingJumpTap = false;
+    this.pendingPauseTap = false;
+    this.stickBaseX = this.layout.stickRestX;
+    this.stickBaseY = this.layout.stickRestY;
+    this.stickCurX = this.stickBaseX;
+    this.stickCurY = this.stickBaseY;
+  }
+}
 
 export class InputCollector {
           target        ;
@@ -25,13 +274,17 @@ export class InputCollector {
           prevPadButtons = new Map                   ();
 
           modalityWatcher                      ;
+          onModalityChange                                          ;
           matchActive = false;
-          vpad                    = null;
+          touchPad                           = null;
           vpadOverlay                        = null;
-          vpadElements = new Map                     ();
-          vpadSynced = false;
+          stickBaseEl                        = null;
+          stickKnobEl                        = null;
+          stickJumpArcEl                        = null;
+          jumpBtnEl                        = null;
+          punchBtnEl                        = null;
+          pauseBtnEl                        = null;
           vpadVisible = false;
-          pendingVpadTaps = new Set        ();
 
           onKeyDown                            ;
           onKeyUp                            ;
@@ -42,8 +295,9 @@ export class InputCollector {
           onPointerMove                                     = null;
           onPointerUp                                     = null;
 
-  constructor(target        ) {
+  constructor(target        , onModalityChange                             ) {
     this.target = target;
+    this.onModalityChange = onModalityChange;
 
     this.onKeyDown = (e               ) => {
       if (typeof document !== 'undefined' && document.activeElement?.tagName === 'INPUT') return;
@@ -57,8 +311,8 @@ export class InputCollector {
     this.onBlur = () => {
       this.keysDown.clear();
       this.keysPressed.clear();
-      this.vpad?.reset();
-      this.pendingVpadTaps.clear();
+      this.touchPad?.reset();
+      this.renderTouchPadVisuals();
     };
     this.onMouseDown = (e            ) => {
       if (this.vpadOverlay && e.target instanceof Node && this.vpadOverlay.contains(e.target)) return;
@@ -72,6 +326,7 @@ export class InputCollector {
 
     this.modalityWatcher = new TouchModalityWatcher(target, () => {
       this.updateTouchUi();
+      this.onModalityChange?.(this.modalityWatcher.isTouch);
     });
   }
 
@@ -86,7 +341,7 @@ export class InputCollector {
 
           updateTouchUi()       {
     const shouldShow = this.matchActive && this.modalityWatcher.isTouch;
-    if (shouldShow && !this.vpad && typeof document !== 'undefined' && document.body) {
+    if (shouldShow && !this.touchPad && typeof document !== 'undefined' && document.body) {
       this.mountVirtualPad();
     }
     this.setTouchUiVisible(shouldShow);
@@ -96,79 +351,106 @@ export class InputCollector {
     this.vpadVisible = visible;
     if (this.vpadOverlay) {
       this.vpadOverlay.style.display = visible ? 'block' : 'none';
+      this.vpadOverlay.style.pointerEvents = visible ? 'auto' : 'none';
     }
-    if (!visible) this.vpad?.reset();
+    if (!visible) {
+      this.touchPad?.reset();
+    } else {
+      this.syncVpadLayout();
+    }
+    this.renderTouchPadVisuals();
   }
 
           mountVirtualPad()       {
-    const vpad = new VirtualPad(VPAD_CONTROLS);
+    const pad = new PunchballTouchPad(this.target.innerWidth, this.target.innerHeight);
     const overlay = document.createElement('div');
     overlay.id = 'vpad-overlay';
     overlay.style.cssText =
-      'position:fixed;inset:0;pointer-events:none;z-index:50;touch-action:none;user-select:none;';
+      'position:fixed;inset:0;pointer-events:auto;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none;';
 
-    const makeControl = (id        , label        , style        )                 => {
+    const stickBase = document.createElement('div');
+    stickBase.id = 'vpad-stick';
+    stickBase.style.cssText =
+      'position:fixed;left:0;top:0;width:82px;height:82px;border-radius:50%;pointer-events:none;' +
+      'border:1.5px solid rgba(0,229,255,0.45);background:rgba(6,14,28,0.10);opacity:0.28;' +
+      'display:flex;align-items:center;justify-content:center;will-change:transform,opacity;';
+
+    const stickJumpArc = document.createElement('div');
+    stickJumpArc.style.cssText =
+      'position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1;' +
+      'color:rgba(0,229,255,0.55);font-weight:700;pointer-events:none;transition:color 60ms,opacity 60ms;';
+    stickJumpArc.textContent = '▲';
+    stickBase.appendChild(stickJumpArc);
+
+    const stickKnob = document.createElement('div');
+    stickKnob.id = 'vpad-stick-knob';
+    stickKnob.style.cssText =
+      'position:fixed;left:0;top:0;width:34px;height:34px;border-radius:50%;pointer-events:none;' +
+      'border:1.5px solid rgba(0,229,255,0.68);background:rgba(0,229,255,0.16);opacity:0.35;' +
+      'will-change:transform,opacity;';
+
+    const makeActionBtn = (id        , label        , rgb        )                 => {
       const el = document.createElement('div');
       el.id = id;
       el.textContent = label;
       el.style.cssText =
-        'position:fixed;pointer-events:auto;touch-action:none;display:flex;align-items:center;' +
-        'justify-content:center;font-family:inherit;font-weight:700;letter-spacing:0.06em;' +
-        'color:rgba(255,255,255,0.9);background:rgba(4,8,17,0.48);' +
-        style;
+        `position:fixed;left:0;top:0;width:58px;height:58px;border-radius:50%;pointer-events:none;` +
+        `display:flex;align-items:center;justify-content:center;font-family:inherit;font-weight:700;` +
+        `font-size:12px;letter-spacing:0.06em;color:rgba(255,255,255,0.68);` +
+        `border:1.5px solid rgba(${rgb},0.44);background:rgba(${rgb},0.06);` +
+        `will-change:transform,background-color,border-color,box-shadow;transition:transform 60ms ease-out;`;
       overlay.appendChild(el);
-      this.vpadElements.set(id, el);
       return el;
     };
 
-    makeControl(
-      'vpad-stick',
-      '‹   ›',
-      'left:24px;bottom:24px;width:136px;height:136px;border-radius:50%;' +
-        'border:2px solid rgba(0,229,255,0.65);font-size:28px;',
-    );
-    makeControl(
-      'vpad-jump',
-      'JUMP',
-      'right:124px;bottom:28px;width:84px;height:84px;border-radius:50%;' +
-        'border:2px solid rgba(0,229,255,0.75);font-size:16px;',
-    );
-    makeControl(
-      'vpad-punch',
-      'PUNCH',
-      'right:24px;bottom:56px;width:88px;height:88px;border-radius:50%;' +
-        'border:2px solid rgba(255,42,133,0.85);font-size:16px;',
-    );
-    makeControl(
-      'vpad-pause',
-      '❚❚',
-      'right:18px;top:18px;width:48px;height:48px;border-radius:10px;' +
-        'border:2px solid rgba(112,128,153,0.8);font-size:16px;',
-    );
+    const jumpEl = makeActionBtn('vpad-jump', 'JUMP', '0,229,255');
+    const punchEl = makeActionBtn('vpad-punch', 'PUNCH', '255,42,133');
 
+    const pauseEl = document.createElement('div');
+    pauseEl.id = 'vpad-pause';
+    pauseEl.textContent = '❚❚';
+    pauseEl.style.cssText =
+      'position:fixed;right:14px;top:12px;width:40px;height:40px;border-radius:10px;pointer-events:none;' +
+      'display:flex;align-items:center;justify-content:center;font-family:inherit;font-weight:700;' +
+      'font-size:14px;color:rgba(255,255,255,0.72);background:rgba(6,12,24,0.20);' +
+      'border:1.5px solid rgba(148,163,184,0.45);';
+
+    overlay.appendChild(stickBase);
+    overlay.appendChild(stickKnob);
+    overlay.appendChild(pauseEl);
     document.body.appendChild(overlay);
-    this.vpad = vpad;
+
+    this.touchPad = pad;
     this.vpadOverlay = overlay;
+    this.stickBaseEl = stickBase;
+    this.stickKnobEl = stickKnob;
+    this.stickJumpArcEl = stickJumpArc;
+    this.jumpBtnEl = jumpEl;
+    this.punchBtnEl = punchEl;
+    this.pauseBtnEl = pauseEl;
     this.syncVpadLayout();
 
-    this.onResize = () => this.syncVpadLayout();
+    this.onResize = () => {
+      this.syncVpadLayout();
+      this.renderTouchPadVisuals();
+    };
     this.onPointerDown = (e              ) => {
+      if (e.pointerType === 'mouse') return;
       e.preventDefault();
       this.syncVpadLayout();
-      vpad.pointer('down', e.pointerId, e.clientX, e.clientY);
-      const held = vpad.held.get(e.pointerId);
-      if (held && held.control.kind === 'button') {
-        this.pendingVpadTaps.add(held.control.name);
-      }
+      pad.pointerDown(e.pointerId, e.clientX, e.clientY);
+      this.renderTouchPadVisuals();
     };
     this.onPointerMove = (e              ) => {
-      if (!vpad.held.has(e.pointerId)) return;
+      if (!pad.hasPointer(e.pointerId)) return;
       e.preventDefault();
-      vpad.pointer('move', e.pointerId, e.clientX, e.clientY);
+      pad.pointerMove(e.pointerId, e.clientX, e.clientY);
+      this.renderTouchPadVisuals();
     };
     this.onPointerUp = (e              ) => {
-      if (!vpad.held.has(e.pointerId)) return;
-      vpad.pointer('up', e.pointerId, e.clientX, e.clientY);
+      if (!pad.hasPointer(e.pointerId)) return;
+      pad.pointerUp(e.pointerId);
+      this.renderTouchPadVisuals();
     };
 
     overlay.addEventListener('pointerdown', this.onPointerDown);
@@ -179,26 +461,86 @@ export class InputCollector {
   }
 
           syncVpadLayout()       {
-    if (!this.vpad) return;
-    const nodes                         = [];
-    for (const [id, el] of this.vpadElements) {
-      const r = el.getBoundingClientRect();
-      nodes.push({ id, rect: { x: r.left, y: r.top, w: r.width, h: r.height } });
+    if (!this.touchPad) return;
+    const l = this.touchPad.setViewport(this.target.innerWidth, this.target.innerHeight);
+    if (this.jumpBtnEl) {
+      const r = l.buttonSize * 0.5;
+      this.jumpBtnEl.style.left = `${l.jumpCenterX - r}px`;
+      this.jumpBtnEl.style.top = `${l.jumpCenterY - r}px`;
+      this.jumpBtnEl.style.width = `${l.buttonSize}px`;
+      this.jumpBtnEl.style.height = `${l.buttonSize}px`;
     }
-    this.vpad.setLayout(nodes);
+    if (this.punchBtnEl) {
+      const r = l.buttonSize * 0.5;
+      this.punchBtnEl.style.left = `${l.punchCenterX - r}px`;
+      this.punchBtnEl.style.top = `${l.punchCenterY - r}px`;
+      this.punchBtnEl.style.width = `${l.buttonSize}px`;
+      this.punchBtnEl.style.height = `${l.buttonSize}px`;
+    }
   }
 
-          syncVpad()       {
-    if (!this.vpad || this.vpadSynced) return;
-    this.vpad.update();
-    this.vpadSynced = true;
+          renderTouchPadVisuals()       {
+    if (!this.touchPad) return;
+    const snap = this.touchPad.snapshot();
+
+    if (this.stickBaseEl && this.stickKnobEl) {
+      const baseR = 41;
+      const knobR = 17;
+      const ease = snap.stickActive ? 'none' : 'transform 140ms ease-out, opacity 160ms ease-out';
+      this.stickBaseEl.style.transition = ease;
+      this.stickBaseEl.style.transform = `translate3d(${snap.stickBaseX - baseR}px, ${snap.stickBaseY - baseR}px, 0)`;
+      this.stickBaseEl.style.opacity = snap.stickActive ? '0.88' : '0.26';
+      this.stickBaseEl.style.borderColor = snap.stickJumpHeld
+        ? 'rgba(0, 229, 255, 0.95)'
+        : snap.stickActive
+          ? 'rgba(0, 229, 255, 0.65)'
+          : 'rgba(0, 229, 255, 0.42)';
+      this.stickBaseEl.style.backgroundColor = snap.stickActive
+        ? 'rgba(0, 229, 255, 0.08)'
+        : 'rgba(6, 14, 28, 0.10)';
+      this.stickBaseEl.style.boxShadow = snap.stickActive
+        ? '0 0 12px rgba(0, 229, 255, 0.18)'
+        : 'none';
+
+      this.stickKnobEl.style.transition = ease;
+      this.stickKnobEl.style.transform = `translate3d(${snap.stickKnobX - knobR}px, ${snap.stickKnobY - knobR}px, 0)`;
+      this.stickKnobEl.style.opacity = snap.stickActive ? '0.96' : '0.32';
+      this.stickKnobEl.style.backgroundColor = snap.stickActive
+        ? 'rgba(0, 229, 255, 0.34)'
+        : 'rgba(0, 229, 255, 0.14)';
+      this.stickKnobEl.style.boxShadow = snap.stickActive
+        ? '0 0 10px rgba(0, 229, 255, 0.4)'
+        : 'none';
+    }
+
+    if (this.stickJumpArcEl) {
+      this.stickJumpArcEl.style.color = snap.stickJumpHeld ? '#ffffff' : 'rgba(0, 229, 255, 0.55)';
+      this.stickJumpArcEl.style.opacity = snap.stickJumpHeld ? '1' : snap.stickActive ? '0.75' : '0.4';
+    }
+
+    if (this.jumpBtnEl) {
+      const on = snap.jumpButtonDown;
+      this.jumpBtnEl.style.transform = on ? 'scale(0.92)' : 'scale(1)';
+      this.jumpBtnEl.style.borderColor = on ? 'rgba(0, 229, 255, 0.96)' : 'rgba(0, 229, 255, 0.44)';
+      this.jumpBtnEl.style.backgroundColor = on ? 'rgba(0, 229, 255, 0.28)' : 'rgba(0, 229, 255, 0.06)';
+      this.jumpBtnEl.style.color = on ? '#ffffff' : 'rgba(224, 248, 255, 0.68)';
+      this.jumpBtnEl.style.boxShadow = on ? '0 0 16px rgba(0, 229, 255, 0.45)' : 'none';
+    }
+
+    if (this.punchBtnEl) {
+      const on = snap.punchButtonDown;
+      this.punchBtnEl.style.transform = on ? 'scale(0.92)' : 'scale(1)';
+      this.punchBtnEl.style.borderColor = on ? 'rgba(255, 42, 133, 0.96)' : 'rgba(255, 42, 133, 0.46)';
+      this.punchBtnEl.style.backgroundColor = on ? 'rgba(255, 42, 133, 0.28)' : 'rgba(255, 42, 133, 0.06)';
+      this.punchBtnEl.style.color = on ? '#ffffff' : 'rgba(255, 224, 240, 0.72)';
+      this.punchBtnEl.style.boxShadow = on ? '0 0 16px rgba(255, 42, 133, 0.45)' : 'none';
+    }
   }
 
   wasKeyPressed(code        )          {
     if (this.keysPressed.has(code)) return true;
-    if (this.vpad && this.vpadVisible && (code === 'Escape' || code === 'KeyP')) {
-      this.syncVpad();
-      return this.vpad.pressed('pause') || this.pendingVpadTaps.has('pause');
+    if (this.touchPad && this.vpadVisible && (code === 'Escape' || code === 'KeyP')) {
+      return this.touchPad.snapshot().pausePressed;
     }
     return false;
   }
@@ -244,15 +586,12 @@ export class InputCollector {
         this.keysPressed.has('Enter') ||
         (allowMouseAttack && this.mouseLeftPressed);
 
-      if (this.vpad && this.vpadVisible) {
-        this.syncVpad();
-        const moveX = this.vpad.value('moveX');
-        const moveY = this.vpad.value('moveY');
-        if (moveX < -VPAD_DEADZONE) move -= 1;
-        else if (moveX > VPAD_DEADZONE) move += 1;
-        if (moveY > 0.35) downHeld = true;
-        if (this.vpad.down('jump')) jumpHeld = true;
-        if (this.vpad.pressed('punch') || this.pendingVpadTaps.has('punch')) attackPressed = true;
+      if (this.touchPad && this.vpadVisible) {
+        const snap = this.touchPad.snapshot();
+        move += snap.moveDir;
+        if (snap.downHeld) downHeld = true;
+        if (snap.jumpHeld) jumpHeld = true;
+        if (snap.punchPressed) attackPressed = true;
       }
       const moveDir             = move < 0 ? -1 : move > 0 ? 1 : 0;
       return downHeld ? { moveDir, jumpHeld, attackPressed, downHeld: true } : { moveDir, jumpHeld, attackPressed };
@@ -286,9 +625,7 @@ export class InputCollector {
   }
 
   endFrame()       {
-    this.syncVpad();
-    this.vpadSynced = false;
-    this.pendingVpadTaps.clear();
+    this.touchPad?.consumeFrameEdges();
     this.keysPressed.clear();
     this.mouseLeftPressed = false;
     const pads = this.getConnectedGamepads();
@@ -319,9 +656,13 @@ export class InputCollector {
 
     this.vpadOverlay?.remove();
     this.vpadOverlay = null;
-    this.vpadElements.clear();
-    this.vpad?.reset();
-    this.vpad = null;
-    this.pendingVpadTaps.clear();
+    this.stickBaseEl = null;
+    this.stickKnobEl = null;
+    this.stickJumpArcEl = null;
+    this.jumpBtnEl = null;
+    this.punchBtnEl = null;
+    this.pauseBtnEl = null;
+    this.touchPad?.reset();
+    this.touchPad = null;
   }
 }

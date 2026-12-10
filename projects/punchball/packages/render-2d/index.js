@@ -2,16 +2,16 @@
 // Wraps Artisan's 2D WebGPU renderer, tilemaps, parallax, 2D lights, particles, SVG, and SDF text
 // behind @artisan/render-core's declarative RenderGraph and standalone .wgsl shaders.
 
-import { loadWgsl, loadWgslSync } from '../render-core/wgsl.js?v=7875b94e83';
-import { SHADERS_2D, register2DPasses } from './pass.js?v=7875b94e83';
+import { loadWgsl, loadWgslSync } from '../render-core/wgsl.js?v=d52a89891c';
+import { SHADERS_2D, register2DPasses } from './pass.js?v=d52a89891c';
 
-export { SHADERS_2D, register2DPasses } from './pass.js?v=7875b94e83';
+export { SHADERS_2D, register2DPasses } from './pass.js?v=d52a89891c';
                                                          
 export {
   Renderer2D,
   blendState2D,
   depthStencilState2D,
-} from './src/Renderer2D.js?v=7875b94e83';
+} from './src/Renderer2D.js?v=d52a89891c';
              
               
                    
@@ -27,9 +27,9 @@ export {
                  
                   
                              
-export { countTileInstances, fillTileInstances, tileChunks } from './src/Tilemap2D.js?v=7875b94e83';
-export { parallaxFrame } from './src/Parallax2D.js?v=7875b94e83';
-export { clampCamera2D, computeLetterboxViewport, packCamera2DUniform } from './src/Camera2D.js?v=7875b94e83';
+export { countTileInstances, fillTileInstances, tileChunks } from './src/Tilemap2D.js?v=d52a89891c';
+export { parallaxFrame } from './src/Parallax2D.js?v=d52a89891c';
+export { clampCamera2D, computeLetterboxViewport, packCamera2DUniform } from './src/Camera2D.js?v=d52a89891c';
                                                            
 export {
   Trail2D,
@@ -39,12 +39,12 @@ export {
   TRAIL2D_SHADER_PATH,
   TRAIL2D_SHADER_URL,
   TRAIL2D_WGSL,
-} from './src/Trail2D.js?v=7875b94e83';
+} from './src/Trail2D.js?v=d52a89891c';
                                                                                       
-export { Light2D, LIGHT2D_WGSL, packLights2D, lightAt2D, pixelToWorld2D, shadowed2D, shadowGeometry2D } from './src/Light2D.js?v=7875b94e83';
-export { GpuParticles2D, PARTICLES2D_STEP_WGSL, PARTICLES2D_DRAW_WGSL } from './src/Particles2D.js?v=7875b94e83';
-export { svgTriangleList, tessellateSvgPath } from './src/Svg2D.js?v=7875b94e83';
-export { cubicToPolyline } from './src/Path2D.js?v=7875b94e83';
+export { Light2D, LIGHT2D_WGSL, packLights2D, lightAt2D, pixelToWorld2D, shadowed2D, shadowGeometry2D } from './src/Light2D.js?v=d52a89891c';
+export { GpuParticles2D, PARTICLES2D_STEP_WGSL, PARTICLES2D_DRAW_WGSL } from './src/Particles2D.js?v=d52a89891c';
+export { svgTriangleList, tessellateSvgPath } from './src/Svg2D.js?v=d52a89891c';
+export { cubicToPolyline } from './src/Path2D.js?v=d52a89891c';
 export {
   SDF_SS,
   SDF_ATLAS_SIZE,
@@ -54,7 +54,7 @@ export {
   registerFontFamily,
   getRegisteredFonts,
   loadCustomFont,
-} from './src/FontAtlas.js?v=7875b94e83';
+} from './src/FontAtlas.js?v=d52a89891c';
                                                           
 
                                                    

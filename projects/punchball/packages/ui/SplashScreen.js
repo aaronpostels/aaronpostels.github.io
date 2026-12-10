@@ -190,7 +190,7 @@ export function createSplashScreen(options                      = {})           
     logoImg.src = logoUrl;
     logoImg.alt = logoAlt;
     logoImg.style.cssText =
-      `width:min(36vw, ${logoMaxWidthPx}px);height:auto;` +
+      `width:min(36vw, 42dvh, ${logoMaxWidthPx}px);max-height:42dvh;height:auto;object-fit:contain;` +
       `opacity:0;will-change:opacity;pointer-events:none;user-select:none;`;
     root.appendChild(logoImg);
     logoDecodePromise =
