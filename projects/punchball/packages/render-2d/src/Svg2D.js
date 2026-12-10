@@ -2,7 +2,7 @@
 // flattening. Each subpath is filled by ear clipping, so concave shapes work; holes are not cut out (each subpath
 // fills on its own).
 // ponytail: ear clipping is O(n^2) per subpath. Fine for UI and icon paths, not for city-sized outlines.
-import { cubicToPolyline,              } from "./Path2D.js?v=6931e6d707";
+import { cubicToPolyline,              } from "./Path2D.js?v=7956201898";
 
 const TOKEN = /[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
 const ARITY                         = { M: 2, L: 2, C: 6, Q: 4, Z: 0 };

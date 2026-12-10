@@ -5,7 +5,7 @@ import {
   VirtualPad,
                           
                             
-} from '../../../packages/runtime/VirtualPad.js?v=6931e6d707';
+} from '../../../packages/runtime/VirtualPad.js?v=7956201898';
                                                  
 
 const VPAD_DEADZONE = 0.18;
@@ -238,6 +238,7 @@ export class InputCollector {
       if (this.keysDown.has('KeyA') || this.keysDown.has('ArrowLeft')) move -= 1;
       if (this.keysDown.has('KeyD') || this.keysDown.has('ArrowRight')) move += 1;
       jumpHeld = this.keysDown.has('Space') || this.keysDown.has('KeyW') || this.keysDown.has('ArrowUp');
+      let downHeld = this.keysDown.has('KeyS') || this.keysDown.has('ArrowDown');
       attackPressed =
         this.keysPressed.has('KeyF') ||
         this.keysPressed.has('Enter') ||
@@ -246,20 +247,24 @@ export class InputCollector {
       if (this.vpad && this.vpadVisible) {
         this.syncVpad();
         const moveX = this.vpad.value('moveX');
+        const moveY = this.vpad.value('moveY');
         if (moveX < -VPAD_DEADZONE) move -= 1;
         else if (moveX > VPAD_DEADZONE) move += 1;
+        if (moveY > 0.35) downHeld = true;
         if (this.vpad.down('jump')) jumpHeld = true;
         if (this.vpad.pressed('punch') || this.pendingVpadTaps.has('punch')) attackPressed = true;
       }
+      const moveDir             = move < 0 ? -1 : move > 0 ? 1 : 0;
+      return downHeld ? { moveDir, jumpHeld, attackPressed, downHeld: true } : { moveDir, jumpHeld, attackPressed };
     } else {
       if (this.keysDown.has('ArrowLeft')) move -= 1;
       if (this.keysDown.has('ArrowRight')) move += 1;
       jumpHeld = this.keysDown.has('ArrowUp');
+      const downHeld = this.keysDown.has('ArrowDown');
       attackPressed = this.keysPressed.has('Enter') || this.keysPressed.has('ControlRight');
+      const moveDir             = move < 0 ? -1 : move > 0 ? 1 : 0;
+      return downHeld ? { moveDir, jumpHeld, attackPressed, downHeld: true } : { moveDir, jumpHeld, attackPressed };
     }
-
-    const moveDir             = move < 0 ? -1 : move > 0 ? 1 : 0;
-    return { moveDir, jumpHeld, attackPressed };
   }
 
   readGamepad(controllerIndex        )              {
@@ -275,8 +280,9 @@ export class InputCollector {
     }
     const moveDir             = axis < -0.18 ? -1 : axis > 0.18 ? 1 : 0;
     const jumpHeld = Boolean(pad.buttons[0]?.pressed);
+    const downHeld = (pad.axes[1] ?? 0) > 0.35 || Boolean(pad.buttons[13]?.pressed);
     const attackPressed = this.wasGamepadButtonPressed(controllerIndex, 2);
-    return { moveDir, jumpHeld, attackPressed };
+    return downHeld ? { moveDir, jumpHeld, attackPressed, downHeld: true } : { moveDir, jumpHeld, attackPressed };
   }
 
   endFrame()       {

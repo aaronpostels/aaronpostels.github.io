@@ -44,11 +44,14 @@ const JUMP_VEL = 142541; // 34.8
 const JUMP_CUT_NUM = 22; // 0.22
 const GRAVITY_TICK = 5793; // 8.65 * 9.81 / 60
 const MAX_FALL_SPEED = 163840; // 40.0
+const ZERO_G_MAX_SPEED = 73728; // 18.0
+const ZERO_G_THRUST_TICK = 9557; // 140 / 60
+const ZERO_G_DRAG_TICK = 956; // 14 / 60
 const COYOTE_MAX_TICKS = 6; // 0.10s
 const JUMP_BUF_MAX_TICKS = 9; // 0.15s
 
 // Attack (60Hz)
-const ATTACK_COOLDOWN_MAX = 19; // 0.32s
+const ATTACK_COOLDOWN_MAX = 15; // 0.25s (4/s max)
 const ATTACK_ACTIVE_MAX = 10; // 0.16s
 export const HITBOX_OFFSET_X = 0; // 0.0 (centered around player, non-directional)
 export const HITBOX_HALF_W = 6554; // 1.60 (size 3.20)
@@ -63,8 +66,82 @@ const BALL_GRAVITY_TICK = 201; // 0.30 * 9.81 / 60
 const SHIELD_BOUNCE_SPEED = 20480; // 5.0
 const LOW_BALL_FLOOR_Y = -19046; // -4.65
 export const HIT_STOP_SPEED_THRESHOLD = 24.0;
-export const SHIELD_AOE_SPEED = 106496; // 26.0 in Q12
-const SHIELD_MEGA_AOE_SPEED = 172032; // 42.0 in Q12
+export const SHIELD_AOE_SPEED = 122880; // 30.0 in Q12
+
+// Abstracted rule scales (level 5 = 100%, pure integer percentages for determinism)
+const BALL_SPEED_PCT = [100, 62, 71, 80, 90, 100, 112, 124, 136, 148, 160]         ;
+const BALL_DAMAGE_PCT = [100, 40, 55, 70, 85, 100, 120, 140, 165, 195, 230]         ;
+const WALL_REGEN_PCT = [0, 25, 45, 65, 82, 100, 125, 155, 190, 230, 280]         ;
+const BALL_GRAVITY_PCT = [0, 25, 45, 65, 82, 100, 130, 165, 205, 250, 300]         ;
+const PLAYER_JUMP_PCT = [100, 62, 74, 84, 92, 100, 112, 124, 136, 148, 160]         ;
+
+                             
+                                                                   
+                                    
+                                              
+                                               
+                                                       
+                                                            
+ 
+
+export function createDefaultRules()             {
+  return {
+    targetScore: 11,
+    winByTwo: true,
+    ballSpeedLevel: 5,
+    ballDamageLevel: 5,
+    wallRegenLevel: 5,
+    ballGravityLevel: 5,
+  };
+}
+
+export function cloneRules(r                                 )             {
+  const clampInt = (v         , lo        , hi        , def        )         =>
+    typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : def;
+  return {
+    targetScore: clampInt(r?.targetScore, 0, 99, 11),
+    winByTwo: typeof r?.winByTwo === 'boolean' ? r.winByTwo : true,
+    ballSpeedLevel: clampInt(r?.ballSpeedLevel, 1, 10, 5),
+    ballDamageLevel: clampInt(r?.ballDamageLevel, 1, 10, 5),
+    wallRegenLevel: clampInt(r?.wallRegenLevel, 0, 10, 5),
+    ballGravityLevel: clampInt(r?.ballGravityLevel, 0, 10, 5),
+  };
+}
+
+export function serializeRules(r            )         {
+  return `${r.targetScore},${r.winByTwo ? 1 : 0},${r.ballSpeedLevel},${r.ballDamageLevel},${r.wallRegenLevel},${r.ballGravityLevel}`;
+}
+
+export function deserializeRules(raw        )                    {
+  if (!raw) return null;
+  const parts = raw.split(',');
+  if (parts.length < 6) return null;
+  const nums = parts.slice(0, 6).map((p) => Number(p));
+  if (nums.some((n) => !Number.isInteger(n))) return null;
+  return cloneRules({
+    targetScore: nums[0],
+    winByTwo: nums[1] !== 0,
+    ballSpeedLevel: nums[2],
+    ballDamageLevel: nums[3],
+    wallRegenLevel: nums[4],
+    ballGravityLevel: nums[5],
+  });
+}
+
+export function checkMatchWinner(leftScore        , rightScore        , rules            )             {
+  if (rules.targetScore <= 0) return -1;
+  const margin = rules.winByTwo ? 2 : 1;
+  if (leftScore >= rules.targetScore && leftScore - rightScore >= margin) return 0;
+  if (rightScore >= rules.targetScore && rightScore - leftScore >= margin) return 1;
+  return -1;
+}
+
+export function isMatchPoint(leftScore        , rightScore        , side       , rules            )          {
+  if (rules.targetScore <= 0 || checkMatchWinner(leftScore, rightScore, rules) >= 0) return false;
+  return side === 0
+    ? checkMatchWinner(leftScore + 1, rightScore, rules) === 0
+    : checkMatchWinner(leftScore, rightScore + 1, rules) === 1;
+}
 
 // Blocks & Match
 export const MAX_BLOCK_HEALTH = 100;
@@ -77,22 +154,26 @@ const BASE_REGEN_PER_TICK_Q12 = 273; // 4.0 / 60 * 4096
                       
                     
                          
+                     
  
 
 export function packInput(input             )         {
   let m = input.moveDir > 0 ? 1 : input.moveDir < 0 ? 2 : 0;
   if (input.jumpHeld) m |= 4;
   if (input.attackPressed) m |= 8;
+  if (input.downHeld) m |= 16;
   return m;
 }
 
 export function unpackInput(raw        )              {
   const mv = raw & 3;
-  return {
+  const out              = {
     moveDir: mv === 1 ? 1 : mv === 2 ? -1 : 0,
     jumpHeld: (raw & 4) !== 0,
     attackPressed: (raw & 8) !== 0,
   };
+  if ((raw & 16) !== 0) out.downHeld = true;
+  return out;
 }
 
                                  
@@ -160,6 +241,7 @@ export function unpackInput(raw        )              {
                 
                 
                           
+                          
  
 
                                     
@@ -170,7 +252,9 @@ export function unpackInput(raw        )              {
                     
                      
                      
+                     
                          
+                    
                                                                                          
  
 
@@ -206,6 +290,7 @@ export function createEmptyEvents()                 {
     goalX: 0,
     goalY: 0,
     positionsReset: false,
+    matchWinner: -1,
   };
 }
 
@@ -238,7 +323,7 @@ function makeBlock()                {
   };
 }
 
-export function createInitialState()                    {
+export function createInitialState(rules                      )                    {
   const blocks                  = [];
   for (let i = 0; i < 10; i++) blocks.push(makeBlock());
   const state                    = {
@@ -255,17 +340,21 @@ export function createInitialState()                    {
     },
     leftScore: 0,
     rightScore: 0,
+    winner: -1,
     servingSide: 0,
     countdownTicks: COUNTDOWN_TOTAL_TICKS,
+    rules: cloneRules(rules),
     blocks,
   };
   return state;
 }
 
-export function resetMatch(s                   )       {
+export function resetMatch(s                   , rules                      )       {
   s.tick = 0;
   s.leftScore = 0;
   s.rightScore = 0;
+  s.winner = -1;
+  if (rules) s.rules = cloneRules(rules);
   for (let i = 0; i < 10; i++) s.blocks[i] = makeBlock();
   prepareServe(s, 0);
 }
@@ -280,7 +369,13 @@ export function computeStateHash(s                   )         {
   mix(s.right.posX); mix(s.right.posY); mix(s.right.velX); mix(s.right.velY);
   mix(s.ball.posX); mix(s.ball.posY); mix(s.ball.velX); mix(s.ball.velY);
   mix(s.ball.owner);
-  mix(s.leftScore); mix(s.rightScore); mix(s.countdownTicks);
+  mix(s.leftScore); mix(s.rightScore); mix(s.winner + 1); mix(s.countdownTicks);
+  mix(s.rules.targetScore);
+  mix(s.rules.winByTwo ? 1 : 0);
+  mix(s.rules.ballSpeedLevel);
+  mix(s.rules.ballDamageLevel);
+  mix(s.rules.wallRegenLevel);
+  mix(s.rules.ballGravityLevel);
   for (let i = 0; i < 10; i++) mix(s.blocks[i] .health);
   return h >>> 0;
 }
@@ -288,6 +383,12 @@ export function computeStateHash(s                   )         {
 export function stepSim(s                   , leftInput             , rightInput             )                 {
   const ev = createEmptyEvents();
   s.tick++;
+
+  if (s.winner >= 0) {
+    s.left.velX = 0; s.left.velY = 0;
+    s.right.velX = 0; s.right.velY = 0;
+    return ev;
+  }
 
   if (s.countdownTicks > 0) {
     s.countdownTicks--;
@@ -321,57 +422,86 @@ function stepPlayer(
 
   if (input.moveDir !== 0) p.facing = input.moveDir;
 
-  // Grounded check
-  const grounded = p.posY <= FLOOR_PLAYER_Y + 64 && p.velY <= 410;
-  p.grounded = grounded ? 1 : 0;
-  if (grounded) {
-    p.coyoteTicks = COYOTE_MAX_TICKS;
+  const gravLevel = clamp(s.rules.ballGravityLevel, 0, 10);
+  const gravPct = BALL_GRAVITY_PCT[gravLevel] ?? 100;
+  const isZeroG = gravPct === 0;
+
+  if (isZeroG) {
+    // Weightless Zero-G flight: Jump thrusts up, Down thrusts down, gentle drift when released
+    p.grounded = p.posY <= FLOOR_PLAYER_Y + 64 ? 1 : 0;
     p.isJumping = 0;
     p.canJumpCut = 0;
     p.airJumpAvailable = 1;
-  } else if (p.coyoteTicks > 0) {
-    p.coyoteTicks--;
-  }
-
-  // Horizontal acceleration
-  const targetVx = input.moveDir * MAX_RUN_SPEED;
-  const changingDir = targetVx !== 0 && p.velX !== 0 && (targetVx > 0) !== (p.velX > 0);
-  let accel        ;
-  if (!grounded) {
-    accel = changingDir ? TURN_ACCEL_TICK : targetVx !== 0 ? AIR_ACCEL_TICK : AIR_DECEL_TICK;
-  } else {
-    accel = changingDir ? TURN_ACCEL_TICK : targetVx !== 0 ? GROUND_ACCEL_TICK : GROUND_DECEL_TICK;
-  }
-  p.velX = moveTowards(p.velX, targetVx, accel);
-
-  // Jump
-  const canGroundJump = p.coyoteTicks > 0;
-  const canAirJump = !grounded && p.airJumpAvailable !== 0;
-  if (p.jumpBufferTicks > 0 && (canGroundJump || canAirJump)) {
-    if (!canGroundJump) p.airJumpAvailable = 0;
-    p.velY = JUMP_VEL;
-    p.isJumping = 1;
-    p.canJumpCut = 1;
-    p.coyoteTicks = 0;
+    p.coyoteTicks = COYOTE_MAX_TICKS;
     p.jumpBufferTicks = 0;
-    if (isLeft) ev.leftJumped = true;
-    else ev.rightJumped = true;
 
-    if (!input.jumpHeld) {
+    const targetVx = input.moveDir * MAX_RUN_SPEED;
+    const changingDirX = targetVx !== 0 && p.velX !== 0 && (targetVx > 0) !== (p.velX > 0);
+    const accelX = changingDirX ? TURN_ACCEL_TICK : targetVx !== 0 ? AIR_ACCEL_TICK : ZERO_G_DRAG_TICK;
+    p.velX = moveTowards(p.velX, targetVx, accelX);
+
+    const vertDir = (input.jumpHeld ? 1 : 0) - (input.downHeld ? 1 : 0);
+    const targetVy = vertDir * ZERO_G_MAX_SPEED;
+    const changingDirY = targetVy !== 0 && p.velY !== 0 && (targetVy > 0) !== (p.velY > 0);
+    const accelY = changingDirY ? ZERO_G_THRUST_TICK : targetVy !== 0 ? ZERO_G_THRUST_TICK : ZERO_G_DRAG_TICK;
+    p.velY = moveTowards(p.velY, targetVy, accelY);
+  } else {
+    // Grounded check
+    const grounded = p.posY <= FLOOR_PLAYER_Y + 64 && p.velY <= 410;
+    p.grounded = grounded ? 1 : 0;
+    if (grounded) {
+      p.coyoteTicks = COYOTE_MAX_TICKS;
+      p.isJumping = 0;
+      p.canJumpCut = 0;
+      p.airJumpAvailable = 1;
+    } else if (p.coyoteTicks > 0) {
+      p.coyoteTicks--;
+    }
+
+    // Horizontal acceleration
+    const targetVx = input.moveDir * MAX_RUN_SPEED;
+    const changingDir = targetVx !== 0 && p.velX !== 0 && (targetVx > 0) !== (p.velX > 0);
+    let accel        ;
+    if (!grounded) {
+      accel = changingDir ? TURN_ACCEL_TICK : targetVx !== 0 ? AIR_ACCEL_TICK : AIR_DECEL_TICK;
+    } else {
+      accel = changingDir ? TURN_ACCEL_TICK : targetVx !== 0 ? GROUND_ACCEL_TICK : GROUND_DECEL_TICK;
+    }
+    p.velX = moveTowards(p.velX, targetVx, accel);
+
+    // Jump (scaled cleanly with gravity setting)
+    const jumpPct = PLAYER_JUMP_PCT[gravLevel] ?? 100;
+    const scaledJumpVel = Math.trunc((JUMP_VEL * jumpPct) / 100);
+    const canGroundJump = p.coyoteTicks > 0;
+    const canAirJump = !grounded && p.airJumpAvailable !== 0;
+    if (p.jumpBufferTicks > 0 && (canGroundJump || canAirJump)) {
+      if (!canGroundJump) p.airJumpAvailable = 0;
+      p.velY = scaledJumpVel;
+      p.isJumping = 1;
+      p.canJumpCut = 1;
+      p.coyoteTicks = 0;
+      p.jumpBufferTicks = 0;
+      if (isLeft) ev.leftJumped = true;
+      else ev.rightJumped = true;
+
+      if (!input.jumpHeld) {
+        p.velY = Math.trunc((p.velY * JUMP_CUT_NUM) / 100);
+        p.canJumpCut = 0;
+      }
+    } else if (jumpReleased && p.canJumpCut !== 0 && p.velY > 0) {
       p.velY = Math.trunc((p.velY * JUMP_CUT_NUM) / 100);
       p.canJumpCut = 0;
     }
-  } else if (jumpReleased && p.canJumpCut !== 0 && p.velY > 0) {
-    p.velY = Math.trunc((p.velY * JUMP_CUT_NUM) / 100);
-    p.canJumpCut = 0;
-  }
 
-  // Gravity
-  if (!grounded || p.isJumping !== 0 || p.velY > 410) {
-    p.velY -= GRAVITY_TICK;
-    if (p.velY < -MAX_FALL_SPEED) p.velY = -MAX_FALL_SPEED;
-  } else {
-    p.velY = 0;
+    // Gravity
+    const scaledGrav = Math.trunc((GRAVITY_TICK * gravPct) / 100);
+    const maxFall = Math.trunc((MAX_FALL_SPEED * Math.max(60, gravPct)) / 100);
+    if (!grounded || p.isJumping !== 0 || p.velY > 410) {
+      p.velY -= scaledGrav;
+      if (p.velY < -maxFall) p.velY = -maxFall;
+    } else {
+      p.velY = 0;
+    }
   }
 
   // Integrate position (pos += vel / 60)
@@ -392,8 +522,14 @@ function stepPlayer(
 
   if (p.posX < minX) { p.posX = minX; if (p.velX < 0) p.velX = 0; }
   if (p.posX > maxX) { p.posX = maxX; if (p.velX > 0) p.velX = 0; }
-  if (p.posY < FLOOR_PLAYER_Y) { p.posY = FLOOR_PLAYER_Y; if (p.velY < 0) p.velY = 0; }
-  if (p.posY > CEIL_PLAYER_Y) { p.posY = CEIL_PLAYER_Y; if (p.velY > 0) p.velY = 0; }
+  if (p.posY < FLOOR_PLAYER_Y) {
+    p.posY = FLOOR_PLAYER_Y;
+    if (p.velY < 0) p.velY = isZeroG ? Math.trunc((-p.velY * 65) / 100) : 0;
+  }
+  if (p.posY > CEIL_PLAYER_Y) {
+    p.posY = CEIL_PLAYER_Y;
+    if (p.velY > 0) p.velY = isZeroG ? -Math.max(16384, Math.trunc((p.velY * 70) / 100)) : 0;
+  }
 
   // Attack timers
   if (p.attackCooldownTicks > 0) p.attackCooldownTicks--;
@@ -430,11 +566,16 @@ function applyBallPunch(
   s.ball.owner = newOwner;
   s.ball.activeGravity = 1;
 
+  const spdPct = BALL_SPEED_PCT[clamp(s.rules.ballSpeedLevel, 1, 10)] ?? 100;
+  const baseLaunch = Math.trunc((BASE_LAUNCH_SPEED * spdPct) / 100);
+  const flatPunch = Math.trunc((FLAT_PUNCH_SPEED * spdPct) / 100);
+  const maxBallSpeed = Math.trunc((BALL_MAX_SPEED * Math.max(100, spdPct)) / 100);
+
   const curSpeed = magnitude(s.ball.velX, s.ball.velY);
   const multPercent = stole ? 12 : 9;
-  const gained = FLAT_PUNCH_SPEED + Math.trunc((curSpeed * multPercent) / 100);
-  let launchSpeed = curSpeed < 410 ? BASE_LAUNCH_SPEED : Math.max(BASE_LAUNCH_SPEED, curSpeed + gained);
-  launchSpeed = clamp(launchSpeed, BALL_MIN_SPEED, BALL_MAX_SPEED);
+  const gained = flatPunch + Math.trunc((curSpeed * multPercent) / 100);
+  let launchSpeed = curSpeed < 410 ? baseLaunch : Math.max(baseLaunch, curSpeed + gained);
+  launchSpeed = clamp(launchSpeed, BALL_MIN_SPEED, maxBallSpeed);
 
   // Launch direction: balanced vertical angle (~52 deg straight up/down, ~60 deg pull-back)
   // while keeping grounded flat shots crisp and always launching forward.
@@ -465,17 +606,22 @@ function applyBallPunch(
 }
 
 function stepBall(s                   , ev                )       {
-  if (s.ball.activeGravity !== 0) s.ball.velY -= BALL_GRAVITY_TICK;
+  const gravPct = BALL_GRAVITY_PCT[clamp(s.rules.ballGravityLevel, 0, 10)] ?? 100;
+  if (s.ball.activeGravity !== 0 && gravPct > 0) {
+    s.ball.velY -= Math.trunc((BALL_GRAVITY_TICK * gravPct) / 100);
+  }
 
   // Gentle momentum decay (~0.035/s -> 0.058% per 60Hz tick)
   s.ball.velX = Math.trunc((s.ball.velX * 9994) / 10000);
   s.ball.velY = Math.trunc((s.ball.velY * 9994) / 10000);
 
+  const spdPct = BALL_SPEED_PCT[clamp(s.rules.ballSpeedLevel, 1, 10)] ?? 100;
+  const maxBallSpeed = Math.trunc((BALL_MAX_SPEED * Math.max(100, spdPct)) / 100);
   let speed = magnitude(s.ball.velX, s.ball.velY);
-  if (speed > BALL_MAX_SPEED) {
-    s.ball.velX = Math.trunc((s.ball.velX * BALL_MAX_SPEED) / speed);
-    s.ball.velY = Math.trunc((s.ball.velY * BALL_MAX_SPEED) / speed);
-    speed = BALL_MAX_SPEED;
+  if (speed > maxBallSpeed) {
+    s.ball.velX = Math.trunc((s.ball.velX * maxBallSpeed) / speed);
+    s.ball.velY = Math.trunc((s.ball.velY * maxBallSpeed) / speed);
+    speed = maxBallSpeed;
   }
 
   const minY = -HALF_ARENA_Y + BALL_RADIUS;
@@ -561,7 +707,9 @@ function checkShieldCollisions(s                   , ev                )        
     const ratioQ12 = Math.trunc((speed * ONE) / 57344); // speed / 14.0 in Q12
     const r2 = Math.trunc((ratioQ12 * ratioQ12) / ONE);
     const r25 = Math.trunc((r2 * intSqrt(ratioQ12 * ONE)) / ONE);
-    const dmg = Math.max(1, 14 + Math.trunc((r25 * 24) / ONE));
+    const dmgPct = BALL_DAMAGE_PCT[clamp(s.rules.ballDamageLevel, 1, 10)] ?? 100;
+    const rawDmg = 9 + Math.trunc((r25 * 14) / ONE);
+    const dmg = Math.max(1, Math.trunc((rawDmg * dmgPct) / 100));
 
     block.health = Math.max(0, block.health - dmg);
     block.lastDamagedTick = s.tick & 0xffff;
@@ -578,28 +726,24 @@ function checkShieldCollisions(s                   , ev                )        
 
     if (block.health <= 0) ev.brokenBlocksMask |= 1 << i;
 
-    // Area-of-effect splash damage on super-fast shield impacts
+    // Gentle AoE splash to immediate neighbors on super-fast shield impacts (>= 30.0)
     if (speed >= SHIELD_AOE_SPEED) {
       const sideStart = side === 0 ? 0 : 5;
-      const applySplash = (offset        , pct        )       => {
+      const applySplash = (offset        )       => {
         const nLocal = idxOnSide + offset;
         if (nLocal < 0 || nLocal >= 5) return;
         const nIdx = sideStart + nLocal;
         const nb = s.blocks[nIdx] ;
         if (nb.health <= 0) return;
-        const splashDmg = Math.max(1, Math.trunc((dmg * pct) / 100));
+        const splashDmg = Math.max(1, Math.trunc((dmg * 22) / 100));
         nb.health = Math.max(0, nb.health - splashDmg);
         nb.lastDamagedTick = s.tick & 0xffff;
         nb.damagedRecently = 1;
         nb.regenCarry = 0;
         if (nb.health <= 0) ev.brokenBlocksMask |= 1 << nIdx;
       };
-      applySplash(-1, 55);
-      applySplash(1, 55);
-      if (speed >= SHIELD_MEGA_AOE_SPEED) {
-        applySplash(-2, 30);
-        applySplash(2, 30);
-      }
+      applySplash(-1);
+      applySplash(1);
     }
 
     s.ball.owner = side;
@@ -619,11 +763,19 @@ function scoreGoal(s                   , goalSideHit       , ev                )
   ev.goalSideHit = goalSideHit;
   ev.goalX = s.ball.posX;
   ev.goalY = s.ball.posY;
-  ev.positionsReset = true;
 
   if (goalSideHit === 0) s.rightScore++;
   else s.leftScore++;
 
+  const winner = checkMatchWinner(s.leftScore, s.rightScore, s.rules);
+  if (winner >= 0) {
+    s.winner = winner;
+    ev.matchWinner = winner;
+    s.countdownTicks = 0;
+    return;
+  }
+
+  ev.positionsReset = true;
   const start = goalSideHit === 0 ? 0 : 5;
   for (let i = start; i < start + 5; i++) s.blocks[i] = makeBlock();
 
@@ -631,6 +783,10 @@ function scoreGoal(s                   , goalSideHit       , ev                )
 }
 
 function stepBlockRegen(s                   )       {
+  const regenPct = WALL_REGEN_PCT[clamp(s.rules.wallRegenLevel, 0, 10)] ?? 100;
+  if (regenPct <= 0) return;
+  const baseRegen = Math.trunc((BASE_REGEN_PER_TICK_Q12 * regenPct) / 100);
+
   for (let i = 0; i < 10; i++) {
     const b = s.blocks[i] ;
     if (b.health <= 0 || b.health >= MAX_BLOCK_HEALTH) continue;
@@ -644,8 +800,8 @@ function stepBlockRegen(s                   )       {
     const lead = i < 5 ? s.leftScore - s.rightScore : s.rightScore - s.leftScore;
     const denom = lead > 0 ? 10 + lead * 6 : 10;
     const regenTick = Math.max(
-      Math.trunc((BASE_REGEN_PER_TICK_Q12 * 15) / 100),
-      Math.trunc((BASE_REGEN_PER_TICK_Q12 * 10) / denom),
+      Math.trunc((baseRegen * 15) / 100),
+      Math.trunc((baseRegen * 10) / denom),
     );
 
     let carry = b.regenCarry + regenTick;

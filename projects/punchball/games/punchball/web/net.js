@@ -3,23 +3,30 @@
 
 import {
   TICK_RATE,
+  cloneRules,
   computeStateHash,
+  createDefaultRules,
+  createEmptyEvents,
   createInitialState,
+  deserializeRules,
   packInput,
+  serializeRules,
   stepSim,
   unpackInput,
-} from '../src/sim.js?v=6931e6d707';
+} from '../src/sim.js?v=7956201898';
+             
              
               
                     
                 
                  
                        
-import { buildInviteUrl, generateRoomCode } from '../../../packages/net/index.js?v=6931e6d707';
+import { buildInviteUrl, generateRoomCode } from '../../../packages/net/index.js?v=7956201898';
 
 export const DEFAULT_SIGNALING_URL = 'wss://punchball-signal.postels-aaron.workers.dev';
 
 export const MATCH_START_PACKET = 'M|START';
+export const RULES_PACKET = 'M|RULES|';
 export const RETURN_MENU_PACKET = 'M|MENU';
 export const PAUSE_PACKET = 'M|PAUSE';
 export const RESUME_PACKET = 'M|RESUME';
@@ -195,8 +202,10 @@ function cloneSimState(s                   )                    {
     ball: { ...s.ball },
     leftScore: s.leftScore,
     rightScore: s.rightScore,
+    winner: s.winner,
     servingSide: s.servingSide,
     countdownTicks: s.countdownTicks,
+    rules: s.rules,
     blocks,
   };
 }
@@ -214,14 +223,21 @@ export class PunchballRollbackEngine {
                    predictedRemoteInputs            ;
                    remoteConfirmedFrameTag            ;
                    localIsLeft         ;
+          rules            ;
 
           _currentState                   ;
           _currentFrame = 0;
           lastConfirmedRemoteFrame = -1;
           highestRemoteFrameReceived = -1;
           _rollbackCount = 0;
+          lastEmittedAtkFrame                   = [-20, -20];
+          lastEmittedJumpFrame                   = [-20, -20];
+          lastEmittedBallHitFrame = -20;
+          lastEmittedShieldFrame = -20;
+          lastEmittedGoalFrame = -20;
+          pendingReplayEvents                   = [];
 
-  constructor(isHost         ) {
+  constructor(isHost         , rules                      ) {
     const size = PunchballRollbackEngine.BufferSize;
     this.stateBeforeFrame = new Array                          (size).fill(null);
     this.localInputs = new Uint8Array(size);
@@ -229,8 +245,9 @@ export class PunchballRollbackEngine {
     this.predictedRemoteInputs = new Uint8Array(size);
     this.remoteConfirmedFrameTag = new Int32Array(size).fill(-1);
     this.localIsLeft = isHost;
-    this._currentState = createInitialState();
-    this.reset();
+    this.rules = cloneRules(rules);
+    this._currentState = createInitialState(this.rules);
+    this.reset(this.rules);
   }
 
   get currentState()                    {
@@ -266,18 +283,94 @@ export class PunchballRollbackEngine {
     );
   }
 
-  reset()       {
-    this._currentState = createInitialState();
+  reset(rules                      )       {
+    if (rules) this.rules = cloneRules(rules);
+    this._currentState = createInitialState(this.rules);
     this._currentFrame = 0;
     this.lastConfirmedRemoteFrame = -1;
     this.highestRemoteFrameReceived = -1;
     this._rollbackCount = 0;
+    this.lastEmittedAtkFrame = [-20, -20];
+    this.lastEmittedJumpFrame = [-20, -20];
+    this.lastEmittedBallHitFrame = -20;
+    this.lastEmittedShieldFrame = -20;
+    this.lastEmittedGoalFrame = -20;
+    this.pendingReplayEvents = [];
     this.remoteConfirmedFrameTag.fill(-1);
     this.localInputs.fill(0);
     this.remoteInputs.fill(0);
     this.predictedRemoteInputs.fill(0);
     this.stateBeforeFrame.fill(null);
     this.stateBeforeFrame[0] = cloneSimState(this._currentState);
+  }
+
+  drainReplayEvents()                   {
+    if (this.pendingReplayEvents.length === 0) return [];
+    const out = this.pendingReplayEvents;
+    this.pendingReplayEvents = [];
+    return out;
+  }
+
+          recordAndFilterEvents(frame        , ev                )                        {
+    let any = false;
+    const out = createEmptyEvents();
+    if (ev.leftAttackStarted && frame - this.lastEmittedAtkFrame[0] > 4) {
+      this.lastEmittedAtkFrame[0] = frame;
+      out.leftAttackStarted = true;
+      any = true;
+    }
+    if (ev.rightAttackStarted && frame - this.lastEmittedAtkFrame[1] > 4) {
+      this.lastEmittedAtkFrame[1] = frame;
+      out.rightAttackStarted = true;
+      any = true;
+    }
+    if (ev.leftJumped && frame - this.lastEmittedJumpFrame[0] > 4) {
+      this.lastEmittedJumpFrame[0] = frame;
+      out.leftJumped = true;
+      any = true;
+    }
+    if (ev.rightJumped && frame - this.lastEmittedJumpFrame[1] > 4) {
+      this.lastEmittedJumpFrame[1] = frame;
+      out.rightJumped = true;
+      any = true;
+    }
+    if (ev.ballHit && frame - this.lastEmittedBallHitFrame > 4) {
+      this.lastEmittedBallHitFrame = frame;
+      out.ballHit = true;
+      out.ballHitOwner = ev.ballHitOwner;
+      out.ballHitX = ev.ballHitX;
+      out.ballHitY = ev.ballHitY;
+      out.ballHitSpeed = ev.ballHitSpeed;
+      out.ballHitDirX = ev.ballHitDirX;
+      out.ballHitDirY = ev.ballHitDirY;
+      any = true;
+    }
+    if (ev.shieldImpact && frame - this.lastEmittedShieldFrame > 4) {
+      this.lastEmittedShieldFrame = frame;
+      out.shieldImpact = true;
+      out.shieldImpactSide = ev.shieldImpactSide;
+      out.shieldImpactX = ev.shieldImpactX;
+      out.shieldImpactY = ev.shieldImpactY;
+      out.shieldImpactNx = ev.shieldImpactNx;
+      out.shieldImpactNy = ev.shieldImpactNy;
+      out.shieldImpactSpeed = ev.shieldImpactSpeed;
+      any = true;
+    }
+    if (ev.brokenBlocksMask !== 0) {
+      out.brokenBlocksMask = ev.brokenBlocksMask;
+      any = true;
+    }
+    if (ev.goalScored && frame - this.lastEmittedGoalFrame > 10) {
+      this.lastEmittedGoalFrame = frame;
+      out.goalScored = true;
+      out.goalSideHit = ev.goalSideHit;
+      out.goalX = ev.goalX;
+      out.goalY = ev.goalY;
+      out.positionsReset = ev.positionsReset;
+      out.matchWinner = ev.matchWinner;
+      any = true;
+    }
+    return any ? out : null;
   }
 
   stepLocalFrame(localInput             )                        {
@@ -302,10 +395,12 @@ export class PunchballRollbackEngine {
     this.predictedRemoteInputs[slot] = remoteRaw;
     const remoteInput = unpackInput(remoteRaw);
 
+    const stepFrame = this._currentFrame;
     const ev = this.localIsLeft
       ? stepSim(this._currentState, localInput, remoteInput)
       : stepSim(this._currentState, remoteInput, localInput);
 
+    this.recordAndFilterEvents(stepFrame, ev);
     this._currentFrame++;
     return ev;
   }
@@ -412,11 +507,11 @@ export class PunchballRollbackEngine {
       this.predictedRemoteInputs[slot] = remoteRaw;
       const remoteIn = unpackInput(remoteRaw);
 
-      if (this.localIsLeft) {
-        stepSim(this._currentState, localIn, remoteIn);
-      } else {
-        stepSim(this._currentState, remoteIn, localIn);
-      }
+      const ev = this.localIsLeft
+        ? stepSim(this._currentState, localIn, remoteIn)
+        : stepSim(this._currentState, remoteIn, localIn);
+      const filtered = this.recordAndFilterEvents(f, ev);
+      if (filtered) this.pendingReplayEvents.push(filtered);
     }
   }
 }
@@ -438,7 +533,8 @@ export class PunchballRollbackEngine {
                                                      
                           
                                       
-                                    
+                                                     
+                                                     
                               
                                
                                  
@@ -480,6 +576,8 @@ export class PunchballOnlineSession {
           throttleCounter = 0;
           nextSyncCheckFrame = 60;
           desyncReported = false;
+          activeRules             = createDefaultRules();
+          startPacketPayload = MATCH_START_PACKET;
 
   constructor(events                     = {}) {
     this.events = events;
@@ -586,10 +684,19 @@ export class PunchballOnlineSession {
     return ok;
   }
 
-  startHostMatch()          {
+  sendRules(rules            )       {
+    this.activeRules = cloneRules(rules);
+    if (this._isHost && this.isConnected) {
+      this.sendControlPacket(RULES_PACKET + serializeRules(this.activeRules));
+    }
+  }
+
+  startHostMatch(rules             )          {
     if (!this._isHost || !this.isConnected) return false;
-    this.beginRollbackSession(true);
-    this.sendControlPacket(MATCH_START_PACKET);
+    this.activeRules = cloneRules(rules ?? this.activeRules);
+    this.startPacketPayload = `${MATCH_START_PACKET}|${serializeRules(this.activeRules)}`;
+    this.beginRollbackSession(true, this.activeRules);
+    this.sendControlPacket(this.startPacketPayload);
     // Re-send M|START until guest confirms with its first input frame (prevents UDP drop freeze)
     this.clearStartRetryTimer();
     this.startRetryTimer = setInterval(() => {
@@ -597,7 +704,7 @@ export class PunchballOnlineSession {
         this.clearStartRetryTimer();
         return;
       }
-      this.sendControlPacket(MATCH_START_PACKET);
+      this.sendControlPacket(this.startPacketPayload);
     }, 250);
     return true;
   }
@@ -634,6 +741,10 @@ export class PunchballOnlineSession {
   )                           {
     if (!this._inOnlineMatch || this._isPaused || !this._rollback || !this.isConnected) {
       return this._rollback?.currentState ?? null;
+    }
+
+    for (const replayEv of this._rollback.drainReplayEvents()) {
+      onEvents(replayEv);
     }
 
     const dt = Math.min(Math.max(rawDt, 0), 0.05);
@@ -680,14 +791,15 @@ export class PunchballOnlineSession {
     this.disconnect();
   }
 
-          beginRollbackSession(isHost         )       {
+          beginRollbackSession(isHost         , rules             )       {
     this._inOnlineMatch = true;
     this._isPaused = false;
     this.tickAccumulator = 0;
     this.throttleCounter = 0;
     this.nextSyncCheckFrame = 60;
     this.desyncReported = false;
-    this._rollback = new PunchballRollbackEngine(isHost);
+    this.activeRules = cloneRules(rules ?? this.activeRules);
+    this._rollback = new PunchballRollbackEngine(isHost, this.activeRules);
   }
 
           connect(code        , isHost         )       {
@@ -898,10 +1010,22 @@ export class PunchballOnlineSession {
           handlePacket(payload        )       {
     if (!payload) return;
 
-    if (payload === MATCH_START_PACKET && !this._isHost) {
-      if (this._inOnlineMatch) return; // Idempotent against M|START retries
-      this.beginRollbackSession(false);
-      this.events.onRemoteMatchStarted?.();
+    if (payload.startsWith(RULES_PACKET) && !this._isHost) {
+      const parsed = deserializeRules(payload.slice(RULES_PACKET.length));
+      if (parsed) {
+        this.activeRules = parsed;
+        this.events.onRemoteRulesChanged?.(parsed);
+      }
+      return;
+    }
+
+    if ((payload === MATCH_START_PACKET || payload.startsWith(`${MATCH_START_PACKET}|`)) && !this._isHost) {
+      const parsed = payload.includes('|', MATCH_START_PACKET.length)
+        ? deserializeRules(payload.slice(MATCH_START_PACKET.length + 1))
+        : null;
+      if (this._inOnlineMatch && this._rollback && this._rollback.currentState.winner < 0) return;
+      this.beginRollbackSession(false, parsed ?? this.activeRules);
+      this.events.onRemoteMatchStarted?.(this.activeRules);
       return;
     }
 

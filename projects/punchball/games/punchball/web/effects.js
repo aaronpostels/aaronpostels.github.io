@@ -1,7 +1,7 @@
 // 1:1 port of ArenaPresentation2D, GeometricPlayerView2D, BallPresentation2D, and CountdownScreenEffect2D state.
 
-import { Trail2D } from '../../../packages/render-2d/index.js?v=6931e6d707';
-import { THEME,           } from '../src/theme.js?v=6931e6d707';
+import { Trail2D } from '../../../packages/render-2d/index.js?v=7956201898';
+import { THEME,           } from '../src/theme.js?v=7956201898';
 
 // --- 2D Perlin noise matching Unity Mathf.PerlinNoise ---
 const PERM = new Uint8Array(512);
@@ -129,6 +129,7 @@ const MAX_SHARDS = 450;
                       
                             
                               
+                      
                     
                        
                           
@@ -141,6 +142,7 @@ export function createPlayerVisual(isLeft         )                    {
     attackAngle: 0,
     attackTargetAngle: 0,
     attackVelRef: { v: 0 },
+    attackPulse: 0,
     jumpPulse: 0,
     smoothedLean: 0,
     smoothedStretch: 1,
@@ -159,6 +161,7 @@ export function resetPlayerVisual(v                   )       {
   v.attackAngle = 0;
   v.attackTargetAngle = 0;
   v.attackVelRef.v = 0;
+  v.attackPulse = 0;
   v.jumpPulse = 0;
   v.trail.clear();
 }
@@ -172,7 +175,7 @@ export function updatePlayerVisual(
   grounded         ,
   time        ,
   dt        ,
-)                                                                 {
+)                                                                                      {
   const normSpeed = Math.abs(vx) / 18.0;
   const targetLean = Math.max(-0.2, Math.min(0.2, -vx * 0.018));
   const targetStretch = grounded
@@ -180,10 +183,11 @@ export function updatePlayerVisual(
     : lerp(0.84, 1.2, invLerp(-22, 22, vy));
   v.smoothedLean = lerp(v.smoothedLean, targetLean, 1 - Math.exp(-15 * dt));
   v.smoothedStretch = lerp(v.smoothedStretch, targetStretch, 1 - Math.exp(-14 * dt));
+  v.attackPulse = moveTowards(v.attackPulse, 0, dt * 1.4);
   v.jumpPulse = moveTowards(v.jumpPulse, 0, dt * 4.8);
 
   const bob = grounded ? Math.sin(time * 12) * normSpeed * 0.07 : 0;
-  const stretch = v.smoothedStretch + v.jumpPulse;
+  const stretch = v.smoothedStretch + v.jumpPulse + v.attackPulse * 0.55;
 
   v.attackAngle = smoothDamp(v.attackAngle, v.attackTargetAngle, v.attackVelRef, 0.07, 1800, dt);
   if (Math.abs(v.attackTargetAngle - v.attackAngle) < 0.1 && Math.abs(v.attackVelRef.v) < 0.2) {
@@ -196,7 +200,7 @@ export function updatePlayerVisual(
   }
 
   v.trail.update(x, y, dt);
-  return { stretch, lean: v.smoothedLean, bob, rotRad: (v.attackAngle * Math.PI) / 180 };
+  return { stretch, lean: v.smoothedLean, bob, rotRad: (v.attackAngle * Math.PI) / 180, attackPulse: v.attackPulse };
 }
 
 // --- Arena Presentation FX State ---
@@ -373,15 +377,15 @@ export class ArenaEffects {
     this.addTrauma(lerp(0.32, 1.05, t), nx * lerp(0.18, 0.65, t), ny * lerp(0.18, 0.65, t));
     this.flash(color, lerp(0.03, 0.14, t));
 
-    // Super-fast AoE explosion FX (matches SHIELD_AOE_SPEED = 26)
-    if (speed >= 26) {
-      const aoeT = invLerp(26, 55, speed);
-      this.emitImpact(x, y, [1, 1, 1, 1], nx, ny, Math.round(lerp(28, 64, aoeT)), 1.2 + aoeT * 0.4, true);
-      this.emitShockwave(x, y, [1, 1, 1, 1], 0.35, lerp(3.8, 6.8, aoeT), 0.24, 0.36, 0.95);
-      this.emitFlashBurst(x, y, [1, 1, 1, 1], lerp(4.5, 8.0, aoeT), 1.0, 0.24);
-      this.addTrauma(lerp(0.55, 0.85, aoeT), nx * 0.5, 0);
-      this.flash(color, lerp(0.14, 0.24, aoeT));
-      this.triggerGlitch(lerp(0.22, 0.36, aoeT), lerp(0.65, 1.0, aoeT));
+    // Super-fast AoE explosion FX (matches SHIELD_AOE_SPEED = 30)
+    if (speed >= 30) {
+      const aoeT = invLerp(30, 58, speed);
+      this.emitImpact(x, y, [1, 1, 1, 1], nx, ny, Math.round(lerp(18, 44, aoeT)), 1.05 + aoeT * 0.3, true);
+      this.emitShockwave(x, y, [1, 1, 1, 1], 0.3, lerp(2.8, 5.2, aoeT), 0.18, 0.3, 0.85);
+      this.emitFlashBurst(x, y, [1, 1, 1, 1], lerp(3.4, 6.2, aoeT), 0.88, 0.2);
+      this.addTrauma(lerp(0.35, 0.6, aoeT), nx * 0.35, 0);
+      this.flash(color, lerp(0.1, 0.18, aoeT));
+      this.triggerGlitch(lerp(0.16, 0.28, aoeT), lerp(0.5, 0.85, aoeT));
     }
     if (speed >= 20) {
       const hsT = invLerp(20, 60, speed);

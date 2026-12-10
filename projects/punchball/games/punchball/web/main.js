@@ -7,28 +7,32 @@ import {
   SHIELD_CENTER_X,
   SHIELD_STEP_Y,
   TICK_RATE,
+  cloneRules,
+  createDefaultRules,
   createInitialState,
+  isMatchPoint,
   resetMatch,
   stepSim,
   toFloat,
+                  
                    
                          
                       
-} from '../src/sim.js?v=6931e6d707';
-import { createAiState, updateAi,                   } from '../src/ai.js?v=6931e6d707';
-import { THEME } from '../src/theme.js?v=6931e6d707';
-import { ArenaEffects } from './effects.js?v=6931e6d707';
-import { InputCollector } from './input.js?v=6931e6d707';
+} from '../src/sim.js?v=7956201898';
+import { createAiState, updateAi,                   } from '../src/ai.js?v=7956201898';
+import { THEME } from '../src/theme.js?v=7956201898';
+import { ArenaEffects } from './effects.js?v=7956201898';
+import { InputCollector } from './input.js?v=7956201898';
 import {
   PunchballOnlineSession,
   getInviteRoomCodeFromSearch,
   sanitizeRoomCode,
-} from './net.js?v=6931e6d707';
-import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=6931e6d707';
-import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=6931e6d707';
-import { PunchballRenderer,                    } from './renderer.js?v=6931e6d707';
+} from './net.js?v=7956201898';
+import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=7956201898';
+import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=7956201898';
+import { PunchballRenderer,                    } from './renderer.js?v=7956201898';
 
-                                                         
+                                                                 
                                                   
 
                         
@@ -147,16 +151,29 @@ async function main()                {
   let lobbyNotice = '';
   let pausedByRemote = false;
   let copiedNoticeUntil = 0;
+  let matchRules             = createDefaultRules();
+  let remoteDisplayRules             = createDefaultRules();
+  let rulesModalOpen = false;
+  let lastLeftSpinTick = -100;
+  let lastRightSpinTick = -100;
+  let prevLeftAtkCd = 0;
+  let prevRightAtkCd = 0;
+  let winEnteredAtMs = 0;
 
   // UI DOM elements
   const menuOverlay = document.getElementById('menu-overlay') ;
   const lobbyOverlay = document.getElementById('lobby-overlay') ;
   const pauseOverlay = document.getElementById('pause-overlay') ;
+  const winOverlay = document.getElementById('win-overlay') ;
+  const rulesOverlay = document.getElementById('rules-overlay') ;
   const pauseTitleEl = document.getElementById('pause-title') ;
   const btnMenuEl = document.getElementById('btn-menu') ;
   const hudLayer = document.getElementById('hud-layer') ;
   const scoreLeftEl = document.getElementById('score-left') ;
   const scoreRightEl = document.getElementById('score-right') ;
+  const mpLeftEl = document.getElementById('match-point-left') ;
+  const mpRightEl = document.getElementById('match-point-right') ;
+  const deuceBannerEl = document.getElementById('deuce-banner') ;
   const countdownEl = document.getElementById('countdown-text') ;
   const logoStack = document.getElementById('logo-stack') ;
   const lobbyLogoStack = document.getElementById('lobby-logo-stack') ;
@@ -165,10 +182,34 @@ async function main()                {
   const lobbyNoticeEl = document.getElementById('lobby-notice') ;
   const lobbyCodeEl = document.getElementById('lobby-code') ;
   const lobbyStatusEl = document.getElementById('lobby-status') ;
+  const lobbyRulesTextEl = document.getElementById('lobby-rules-text') ;
+  const lobbyRulesBtn = document.getElementById('btn-lobby-rules') ;
   const joinCodeInput = document.getElementById('join-code-input')                    ;
   const copyInviteBtn = document.getElementById('btn-copy-invite') ;
   const onlineStartBtn = document.getElementById('btn-online-start') ;
   const leaveRoomBtn = document.getElementById('btn-leave-room') ;
+  const rulesSummaryBadgeEl = document.getElementById('rules-summary-badge') ;
+  const winKickerEl = document.getElementById('win-kicker') ;
+  const winTitleEl = document.getElementById('win-title') ;
+  const winScoreLeftEl = document.getElementById('win-score-left') ;
+  const winScoreRightEl = document.getElementById('win-score-right') ;
+  const winWaitNoteEl = document.getElementById('win-wait-note') ;
+  const btnRematchEl = document.getElementById('btn-rematch') ;
+  const btnWinMenuEl = document.getElementById('btn-win-menu') ;
+
+  const ruleTargetSlider = document.getElementById('rule-target-score')                    ;
+  const ruleSpeedSlider = document.getElementById('rule-ball-speed')                    ;
+  const ruleDamageSlider = document.getElementById('rule-ball-damage')                    ;
+  const ruleRegenSlider = document.getElementById('rule-wall-regen')                    ;
+  const ruleGravitySlider = document.getElementById('rule-ball-gravity')                    ;
+  const valTargetEl = document.getElementById('val-target-score') ;
+  const valWin2El = document.getElementById('val-win-by-two') ;
+  const valSpeedEl = document.getElementById('val-ball-speed') ;
+  const valDamageEl = document.getElementById('val-ball-damage') ;
+  const valRegenEl = document.getElementById('val-wall-regen') ;
+  const valGravityEl = document.getElementById('val-ball-gravity') ;
+  const btnWin2On = document.getElementById('rule-win2-on') ;
+  const btnWin2Off = document.getElementById('rule-win2-off') ;
 
   // Build 10-layer 3D perspective extruded Punchball logo matching TitleScreen2D.DrawPunchballLogo
   const buildLogoLayers = (container             )       => {
@@ -288,6 +329,63 @@ async function main()                {
     syncMenuDom();
   };
 
+  const SCORE_STEPS = [0, 3, 5, 7, 11, 15, 21]         ;
+
+  const formatRulesSummary = (r            )         => {
+    const scoreTag = r.targetScore === 0 ? 'ENDLESS' : `${r.targetScore}${r.winByTwo ? ' +2' : ''}`;
+    const mods           = [];
+    if (r.ballSpeedLevel !== 5) mods.push(`SPD ${r.ballSpeedLevel}`);
+    if (r.ballDamageLevel !== 5) mods.push(`DMG ${r.ballDamageLevel}`);
+    if (r.wallRegenLevel === 0) mods.push('NO REGEN');
+    else if (r.wallRegenLevel !== 5) mods.push(`REGEN ${r.wallRegenLevel}`);
+    if (r.ballGravityLevel === 0) mods.push('ZERO-G');
+    else if (r.ballGravityLevel !== 5) mods.push(`GRAV ${r.ballGravityLevel}`);
+    return mods.length ? `${scoreTag} • ${mods.slice(0, 2).join(' • ')}` : scoreTag;
+  };
+
+  const setSliderPct = (inputEl                  )       => {
+    const min = Number(inputEl.min || 0);
+    const max = Number(inputEl.max || 10);
+    const val = Number(inputEl.value || 0);
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    inputEl.style.setProperty('--pct', `${pct.toFixed(1)}%`);
+  };
+
+  const syncRulesDom = ()       => {
+    rulesOverlay.style.display = rulesModalOpen ? 'flex' : 'none';
+    const scoreIdx = Math.max(0, SCORE_STEPS.indexOf(matchRules.targetScore                                ));
+    ruleTargetSlider.value = String(scoreIdx);
+    setSliderPct(ruleTargetSlider);
+    valTargetEl.textContent = matchRules.targetScore === 0 ? '∞' : String(matchRules.targetScore);
+
+    valWin2El.textContent = matchRules.targetScore === 0 ? 'N/A' : matchRules.winByTwo ? 'ON' : 'OFF';
+    valWin2El.classList.toggle('off', matchRules.targetScore === 0 || !matchRules.winByTwo);
+    btnWin2On.classList.toggle('active', matchRules.winByTwo && matchRules.targetScore > 0);
+    btnWin2Off.classList.toggle('active', !matchRules.winByTwo && matchRules.targetScore > 0);
+
+    ruleSpeedSlider.value = String(matchRules.ballSpeedLevel);
+    setSliderPct(ruleSpeedSlider);
+    valSpeedEl.textContent = String(matchRules.ballSpeedLevel);
+
+    ruleDamageSlider.value = String(matchRules.ballDamageLevel);
+    setSliderPct(ruleDamageSlider);
+    valDamageEl.textContent = String(matchRules.ballDamageLevel);
+
+    ruleRegenSlider.value = String(matchRules.wallRegenLevel);
+    setSliderPct(ruleRegenSlider);
+    valRegenEl.textContent = matchRules.wallRegenLevel === 0 ? 'OFF' : String(matchRules.wallRegenLevel);
+    valRegenEl.classList.toggle('off', matchRules.wallRegenLevel === 0);
+
+    ruleGravitySlider.value = String(matchRules.ballGravityLevel);
+    setSliderPct(ruleGravitySlider);
+    valGravityEl.textContent = matchRules.ballGravityLevel === 0 ? 'ZERO-G' : String(matchRules.ballGravityLevel);
+    valGravityEl.classList.toggle('off', matchRules.ballGravityLevel === 0);
+
+    rulesSummaryBadgeEl.textContent = formatRulesSummary(matchRules);
+    const lobbyRules = netSession.state !== 'disconnected' && !netSession.isHost ? remoteDisplayRules : matchRules;
+    lobbyRulesTextEl.textContent = `RULES: ${formatRulesSummary(lobbyRules)}`;
+  };
+
   const syncLobbyDom = ()       => {
     const st = netSession.state;
     const showConnect = st === 'disconnected' || st === 'error';
@@ -312,15 +410,47 @@ async function main()                {
       lobbyStatusEl.textContent = statusLine;
       const canStart = netSession.isHost && st === 'ready';
       onlineStartBtn.style.display = canStart ? 'inline-block' : 'none';
+      lobbyRulesBtn.style.display = netSession.isHost ? 'inline-block' : 'none';
       leaveRoomBtn.textContent = canStart ? 'LEAVE' : 'LEAVE ROOM';
+      syncRulesDom();
     }
+  };
+
+  const syncWinDom = ()       => {
+    const w = renderSim.winner;
+    if (screen !== 'win' || w < 0) return;
+    const rules = renderSim.rules;
+    winKickerEl.textContent =
+      rules.targetScore > 0
+        ? `FIRST TO ${rules.targetScore}${rules.winByTwo ? ' (+2)' : ''}`
+        : 'MATCH COMPLETE';
+    let label        ;
+    if (netSession.inOnlineMatch) {
+      const iWon = (netSession.isHost && w === 0) || (!netSession.isHost && w === 1);
+      label = iWon ? 'YOU WIN!' : 'OPPONENT WINS';
+    } else {
+      const winnerChoice = w === 0 ? leftChoice : rightChoice;
+      label =
+        winnerChoice.kind === 'ai'
+          ? `PLAYER ${w + 1} (AI) WINS`
+          : `PLAYER ${w + 1} WINS`;
+    }
+    winTitleEl.textContent = label;
+    winTitleEl.className = w === 0 ? 'cyan' : 'pink';
+    winScoreLeftEl.textContent = String(renderSim.leftScore);
+    winScoreRightEl.textContent = String(renderSim.rightScore);
+    const isGuestOnline = netSession.inOnlineMatch && !netSession.isHost;
+    btnRematchEl.style.display = isGuestOnline ? 'none' : 'block';
+    winWaitNoteEl.style.display = isGuestOnline ? 'block' : 'none';
+    btnWinMenuEl.textContent = netSession.inOnlineMatch ? 'RETURN TO LOBBY' : 'RETURN TO MENU';
   };
 
   const syncMenuDom = ()       => {
     menuOverlay.style.display = screen === 'menu' ? 'flex' : 'none';
     lobbyOverlay.style.display = screen === 'lobby' ? 'flex' : 'none';
     pauseOverlay.style.display = screen === 'paused' ? 'flex' : 'none';
-    hudLayer.style.display = screen === 'match' || screen === 'paused' ? 'block' : 'none';
+    winOverlay.style.display = screen === 'win' ? 'flex' : 'none';
+    hudLayer.style.display = screen === 'match' || screen === 'paused' || screen === 'win' ? 'block' : 'none';
 
     pauseTitleEl.textContent = pausedByRemote ? 'PAUSED BY OPPONENT' : 'PAUSED';
     btnMenuEl.textContent = netSession.inOnlineMatch ? 'RETURN TO LOBBY' : 'RETURN TO MENU';
@@ -336,9 +466,12 @@ async function main()                {
     };
     updatePanel(0, leftChoice);
     updatePanel(1, rightChoice);
+    syncWinDom();
+    syncRulesDom();
   };
 
   const setScreen = (next             )       => {
+    if (next === 'win' && screen !== 'win') winEnteredAtMs = performance.now();
     screen = next;
     input.setMatchActive(screen === 'match');
     syncMenuDom();
@@ -352,12 +485,26 @@ async function main()                {
 
   const netSession = new PunchballOnlineSession({
     onStateChange: () => {
+      if (netSession.isHost && netSession.isConnected) {
+        netSession.sendRules(matchRules);
+      }
       syncLobbyDom();
     },
-    onRemoteMatchStarted: () => {
+    onRemoteRulesChanged: (rules) => {
+      remoteDisplayRules = cloneRules(rules);
+      syncLobbyDom();
+    },
+    onRemoteMatchStarted: (rules) => {
+      remoteDisplayRules = cloneRules(rules);
       lobbyNotice = '';
       pausedByRemote = false;
+      rulesModalOpen = false;
+      lastLeftSpinTick = -100;
+      lastRightSpinTick = -100;
+      prevLeftAtkCd = 0;
+      prevRightAtkCd = 0;
       fx.resetForServe();
+      if (netSession.rollback) renderSim = netSession.rollback.currentState;
       setScreen('match');
       setPointerLockEnabled(true);
     },
@@ -398,10 +545,15 @@ async function main()                {
   const startMatch = ()       => {
     if (netSession.inOnlineMatch) netSession.stopOnlineMatch();
     pausedByRemote = false;
+    rulesModalOpen = false;
     leftAi.difficulty = leftChoice.difficulty;
     rightAi.difficulty = rightChoice.difficulty;
-    resetMatch(sim);
+    resetMatch(sim, matchRules);
     renderSim = sim;
+    lastLeftSpinTick = -100;
+    lastRightSpinTick = -100;
+    prevLeftAtkCd = 0;
+    prevRightAtkCd = 0;
     fx.resetForServe();
     setScreen('match');
     setPointerLockEnabled(true);
@@ -411,8 +563,14 @@ async function main()                {
     if (!netSession.isHost || !netSession.isConnected) return;
     lobbyNotice = '';
     pausedByRemote = false;
+    rulesModalOpen = false;
+    lastLeftSpinTick = -100;
+    lastRightSpinTick = -100;
+    prevLeftAtkCd = 0;
+    prevRightAtkCd = 0;
     fx.resetForServe();
-    if (netSession.startHostMatch()) {
+    if (netSession.startHostMatch(matchRules)) {
+      if (netSession.rollback) renderSim = netSession.rollback.currentState;
       setScreen('match');
       setPointerLockEnabled(true);
     }
@@ -464,6 +622,75 @@ async function main()                {
   });
   document.getElementById('btn-resume') .addEventListener('click', resumeMatch);
   btnMenuEl.addEventListener('click', returnFromPause);
+  btnRematchEl.addEventListener('click', () => {
+    if (netSession.inOnlineMatch) startOnlineHostMatch();
+    else startMatch();
+  });
+  btnWinMenuEl.addEventListener('click', returnFromPause);
+
+  // Wire rules modal & sliders
+  const applyRulesUpdate = ()       => {
+    syncRulesDom();
+    if (netSession.isHost && netSession.isConnected) {
+      netSession.sendRules(matchRules);
+    }
+  };
+  const openRulesModal = ()       => {
+    rulesModalOpen = true;
+    openDiffSlot = -1;
+    syncMenuDom();
+  };
+  document.getElementById('btn-rules') .addEventListener('click', openRulesModal);
+  lobbyRulesBtn.addEventListener('click', openRulesModal);
+  document.getElementById('btn-rules-done') .addEventListener('click', () => {
+    rulesModalOpen = false;
+    applyRulesUpdate();
+  });
+  document.getElementById('btn-rules-reset') .addEventListener('click', () => {
+    matchRules = createDefaultRules();
+    applyRulesUpdate();
+  });
+  ruleTargetSlider.addEventListener('input', () => {
+    const idx = Number(ruleTargetSlider.value);
+    matchRules.targetScore = SCORE_STEPS[idx] ?? 11;
+    applyRulesUpdate();
+  });
+  btnWin2On.addEventListener('click', () => {
+    matchRules.winByTwo = true;
+    applyRulesUpdate();
+  });
+  btnWin2Off.addEventListener('click', () => {
+    matchRules.winByTwo = false;
+    applyRulesUpdate();
+  });
+  ruleSpeedSlider.addEventListener('input', () => {
+    matchRules.ballSpeedLevel = Number(ruleSpeedSlider.value);
+    applyRulesUpdate();
+  });
+  ruleDamageSlider.addEventListener('input', () => {
+    matchRules.ballDamageLevel = Number(ruleDamageSlider.value);
+    applyRulesUpdate();
+  });
+  ruleRegenSlider.addEventListener('input', () => {
+    matchRules.wallRegenLevel = Number(ruleRegenSlider.value);
+    applyRulesUpdate();
+  });
+  ruleGravitySlider.addEventListener('input', () => {
+    matchRules.ballGravityLevel = Number(ruleGravitySlider.value);
+    applyRulesUpdate();
+  });
+  for (const btn of document.querySelectorAll                   ('.preset-btn')) {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.preset;
+      const def = createDefaultRules();
+      if (key === 'standard') matchRules = def;
+      else if (key === 'turbo') matchRules = { ...def, ballSpeedLevel: 8, ballDamageLevel: 6, wallRegenLevel: 7 };
+      else if (key === 'instagib') matchRules = { ...def, targetScore: 7, winByTwo: false, ballSpeedLevel: 7, ballDamageLevel: 10, wallRegenLevel: 2 };
+      else if (key === 'zerog') matchRules = { ...def, ballGravityLevel: 0, ballSpeedLevel: 6 };
+      else if (key === 'endless') matchRules = { ...def, targetScore: 0 };
+      applyRulesUpdate();
+    });
+  }
 
   // Wire lobby controls
   document.getElementById('btn-host') .addEventListener('click', () => {
@@ -544,6 +771,46 @@ async function main()                {
     scoreRightEl.style.top = `${scoreYNorm * 100}%`;
     scoreRightEl.style.fontSize = `${scoreFontPx}px`;
 
+    // Match Point & Deuce signifiers under the top HUD scoreboard
+    const showHudBadges = screen === 'match' && renderSim.winner < 0;
+    const mpL = showHudBadges && isMatchPoint(renderSim.leftScore, renderSim.rightScore, 0, renderSim.rules);
+    const mpR = showHudBadges && isMatchPoint(renderSim.leftScore, renderSim.rightScore, 1, renderSim.rules);
+    const isDeuce =
+      showHudBadges &&
+      renderSim.rules.targetScore > 0 &&
+      renderSim.rules.winByTwo &&
+      renderSim.leftScore >= renderSim.rules.targetScore - 1 &&
+      renderSim.leftScore === renderSim.rightScore;
+
+    scoreLeftEl.classList.toggle('match-point', mpL);
+    scoreRightEl.classList.toggle('match-point', mpR);
+
+    const pillTop = `${(scoreYNorm + 0.056) * 100}%`;
+    const pillFontPx = Math.max(10, Math.round(cssH * 0.017));
+
+    mpLeftEl.style.display = mpL ? 'block' : 'none';
+    if (mpL) {
+      mpLeftEl.textContent = renderSim.leftScore > renderSim.rules.targetScore - 1 ? 'ADV • MATCH PT' : 'MATCH POINT';
+      mpLeftEl.style.left = `${(leftXNorm - 0.03) * 100}%`;
+      mpLeftEl.style.top = pillTop;
+      mpLeftEl.style.fontSize = `${pillFontPx}px`;
+    }
+
+    mpRightEl.style.display = mpR ? 'block' : 'none';
+    if (mpR) {
+      mpRightEl.textContent = renderSim.rightScore > renderSim.rules.targetScore - 1 ? 'ADV • MATCH PT' : 'MATCH POINT';
+      mpRightEl.style.left = `${(rightXNorm + 0.03) * 100}%`;
+      mpRightEl.style.top = pillTop;
+      mpRightEl.style.fontSize = `${pillFontPx}px`;
+    }
+
+    deuceBannerEl.style.display = isDeuce ? 'block' : 'none';
+    if (isDeuce) {
+      deuceBannerEl.style.left = '50%';
+      deuceBannerEl.style.top = pillTop;
+      deuceBannerEl.style.fontSize = `${pillFontPx}px`;
+    }
+
     if (renderSim.countdownTicks > 0 && screen === 'match') {
       let label        ;
       let progress        ;
@@ -598,6 +865,7 @@ async function main()                {
       moveDir: base.moveDir,
       jumpHeld: base.jumpHeld,
       attackPressed: base.attackPressed || latched,
+      ...(base.downHeld ? { downHeld: true } : {}),
     };
   };
 
@@ -611,21 +879,35 @@ async function main()                {
         moveDir: kb.moveDir !== 0 ? kb.moveDir : gp.moveDir,
         jumpHeld: kb.jumpHeld || gp.jumpHeld,
         attackPressed: kb.attackPressed || gp.attackPressed || latched,
+        ...(kb.downHeld || gp.downHeld ? { downHeld: true } : {}),
       };
     }
     return {
       moveDir: kb.moveDir,
       jumpHeld: kb.jumpHeld,
       attackPressed: kb.attackPressed || latched,
+      ...(kb.downHeld ? { downHeld: true } : {}),
     };
+  };
+
+  const triggerAttackSpin = (isLeft         , facing        , tick        )       => {
+    if (isLeft) {
+      lastLeftSpinTick = tick;
+      fx.leftVisual.attackTargetAngle = fx.leftVisual.attackAngle - facing * 180;
+      fx.leftVisual.attackPulse = 0.24;
+    } else {
+      lastRightSpinTick = tick;
+      fx.rightVisual.attackTargetAngle = fx.rightVisual.attackAngle - facing * 180;
+      fx.rightVisual.attackPulse = 0.24;
+    }
   };
 
   const routeSimEvents = (state                   , ev                )       => {
     if (ev.leftAttackStarted) {
-      fx.leftVisual.attackTargetAngle = fx.leftVisual.attackAngle - state.left.facing * 180;
+      triggerAttackSpin(true, state.left.facing, state.tick);
     }
     if (ev.rightAttackStarted) {
-      fx.rightVisual.attackTargetAngle = fx.rightVisual.attackAngle - state.right.facing * 180;
+      triggerAttackSpin(false, state.right.facing, state.tick);
     }
     if (ev.leftJumped) fx.leftVisual.jumpPulse = 0.18;
     if (ev.rightJumped) fx.rightVisual.jumpPulse = 0.18;
@@ -677,7 +959,12 @@ async function main()                {
     unscaledTime += rawDt;
 
     const pausePressed = input.wasKeyPressed('Escape') || input.anyGamepadButtonPressed(9);
-    if (screen === 'menu') {
+    if (rulesModalOpen) {
+      if (input.wasKeyPressed('Escape')) {
+        rulesModalOpen = false;
+        applyRulesUpdate();
+      }
+    } else if (screen === 'menu') {
       if (input.wasKeyPressed('KeyQ')) cycleChoice(0, -1);
       if (input.wasKeyPressed('KeyE')) cycleChoice(0, 1);
       if (input.wasKeyPressed('ArrowLeft')) cycleChoice(1, -1);
@@ -700,6 +987,15 @@ async function main()                {
       }
     } else if (screen === 'paused') {
       if (pausePressed) resumeMatch();
+    } else if (screen === 'win') {
+      // Never restart on Space (Jump) and guard Enter/Escape briefly against end-of-match key presses
+      if (performance.now() - winEnteredAtMs > 800) {
+        if (input.wasKeyPressed('Escape')) returnFromPause();
+        if (input.wasKeyPressed('Enter') && (!netSession.inOnlineMatch || netSession.isHost)) {
+          if (netSession.inOnlineMatch) startOnlineHostMatch();
+          else startMatch();
+        }
+      }
     }
 
     let dtGame = 0;
@@ -714,6 +1010,10 @@ async function main()                {
       while (accumulator >= FIXED_DT && steps < 4) {
         accumulator -= FIXED_DT;
         steps++;
+        if (sim.winner >= 0) {
+          resetMatch(sim);
+          sim.countdownTicks = 0;
+        }
         if (sim.countdownTicks > 0) sim.countdownTicks = 0;
         const lIn = updateAi(attractLeftAi, sim, 0, unscaledTime);
         const rIn = updateAi(attractRightAi, sim, 1, unscaledTime);
@@ -748,6 +1048,15 @@ async function main()                {
           (ev) => routeSimEvents(renderSim, ev),
         );
         if (onlineState) renderSim = onlineState;
+        // Cooldown rising-edge fallback ensures remote attack animation is always visible after rollbacks
+        if (renderSim.left.attackCooldownTicks > prevLeftAtkCd && renderSim.tick - lastLeftSpinTick > 6) {
+          triggerAttackSpin(true, renderSim.left.facing, renderSim.tick);
+        }
+        if (renderSim.right.attackCooldownTicks > prevRightAtkCd && renderSim.tick - lastRightSpinTick > 6) {
+          triggerAttackSpin(false, renderSim.right.facing, renderSim.tick);
+        }
+        prevLeftAtkCd = renderSim.left.attackCooldownTicks;
+        prevRightAtkCd = renderSim.right.attackCooldownTicks;
       } else if (fx.hitStopRemaining > 0) {
         fx.hitStopRemaining = Math.max(0, fx.hitStopRemaining - rawDt);
       } else {
@@ -763,6 +1072,25 @@ async function main()                {
           const rIn = readPlayerInput(1, rightChoice, unscaledTime);
           const ev = stepSim(sim, lIn, rIn);
           routeSimEvents(sim, ev);
+        }
+      }
+
+      if (renderSim.winner >= 0) {
+        setPointerLockEnabled(false);
+        setScreen('win');
+      }
+    } else if (screen === 'win' && netSession.inOnlineMatch && netSession.rollback) {
+      // Keep advancing / checking online rollback in case final frame needed rollback correction
+      const onlineState = netSession.stepOnlineFrame(
+        rawDt,
+        () => ({ moveDir: 0, jumpHeld: false, attackPressed: false }),
+        () => {},
+      );
+      if (onlineState) {
+        renderSim = onlineState;
+        if (renderSim.winner < 0) {
+          setScreen('match');
+          setPointerLockEnabled(true);
         }
       }
     }

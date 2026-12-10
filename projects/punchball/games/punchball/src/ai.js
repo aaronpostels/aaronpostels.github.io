@@ -12,7 +12,7 @@ import {
   toFloat,
                    
                          
-} from './sim.js?v=6931e6d707';
+} from './sim.js?v=7956201898';
 
                                                       
 
@@ -287,6 +287,22 @@ function updateHardAi(
     }
   }
 
+  if (sim.rules.ballGravityLevel === 0) {
+    // Zero-G AI: fly vertically toward target ball height
+    const dy = by - py;
+    if (dy > 0.45) {
+      jumpHeld = true;
+    } else if (dy < -0.45) {
+      jumpHeld = false;
+    }
+    return {
+      moveDir,
+      jumpHeld,
+      attackPressed,
+      ...(dy < -0.45 ? { downHeld: true } : {}),
+    };
+  }
+
   return { moveDir, jumpHeld, attackPressed };
 }
 
@@ -393,6 +409,16 @@ export function updateAi(
         ai.nextReflexRollTime = nowSeconds + (ai.difficulty === 'Easy' ? 0.38 : 0.24);
       }
     }
+  }
+
+  if (sim.rules.ballGravityLevel === 0) {
+    const dy = ballY - playerY;
+    return {
+      moveDir: moveOverride ?? ai.desiredMove,
+      jumpHeld: dy > 0.55,
+      attackPressed,
+      ...(dy < -0.55 ? { downHeld: true } : {}),
+    };
   }
 
   return {

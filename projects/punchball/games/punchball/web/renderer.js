@@ -2,7 +2,7 @@
 // custom 2D materials, additive blend, depth24plus-stencil8 trail masking,
 // Trail2D ribbons, camera rotation + 16:9 letterboxing, and offscreen rgba16float post-process.
 
-import { loadWgsl } from '../../../packages/render-core/wgsl.js?v=6931e6d707';
+import { loadWgsl } from '../../../packages/render-core/wgsl.js?v=7956201898';
 import {
   Renderer2D,
   TRAIL2D_VERTEX_LAYOUT,
@@ -10,7 +10,7 @@ import {
   computeLetterboxViewport,
                       
                        
-} from '../../../packages/render-2d/index.js?v=6931e6d707';
+} from '../../../packages/render-2d/index.js?v=7956201898';
 import {
   MAX_BLOCK_HEALTH,
   SHIELD_BASE_Y,
@@ -18,11 +18,11 @@ import {
   SHIELD_STEP_Y,
   toFloat,
                          
-} from '../src/sim.js?v=6931e6d707';
-import { THEME,           } from '../src/theme.js?v=6931e6d707';
-import { FACET_FLOATS_PER_VERTEX, FacetedBackground } from './faceted_bg.js?v=6931e6d707';
-import { buildHudBorderFromSvg,                        } from './hud_border.js?v=6931e6d707';
-import {                    updatePlayerVisual } from './effects.js?v=6931e6d707';
+} from '../src/sim.js?v=7956201898';
+import { THEME,           } from '../src/theme.js?v=7956201898';
+import { FACET_FLOATS_PER_VERTEX, FacetedBackground } from './faceted_bg.js?v=7956201898';
+import { buildHudBorderFromSvg,                        } from './hud_border.js?v=7956201898';
+import {                    updatePlayerVisual } from './effects.js?v=7956201898';
 
 const TARGET_ASPECT = 16 / 9;
 const ORTHO_SIZE = 6.3; // CountdownScreenEffect2D.OrthoSize
@@ -131,16 +131,16 @@ export class PunchballRenderer {
       trailMaskCode,
       screenEffectCode,
     ] = await Promise.all([
-      loadWgsl(new URL('../shaders/faceted_bg.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/flat_poly.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/additive_glow.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/geometric_player.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/goal_wall_block.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/stylized_ball.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/hud_glow_line.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/score_mark_glow.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/trail_mask.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/screen_effect.wgsl?v=6931e6d707', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/faceted_bg.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/flat_poly.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/additive_glow.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/geometric_player.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/goal_wall_block.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/stylized_ball.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/hud_glow_line.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/score_mark_glow.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/trail_mask.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/screen_effect.wgsl?v=7956201898', import.meta.url), { validate: true }),
     ]);
 
     const meshes = new Map                                                                                 ();
@@ -447,8 +447,8 @@ export class PunchballRenderer {
       out[20] = q[4] ; out[21] = q[5] ; out[22] = 1; out[23] = 1;
     };
 
-    writeUvQuad(this.leftPlayerQuad, buildPlayerCorners(lx, ly, lAnim.stretch, lAnim.lean, lAnim.bob, lAnim.rotRad, 1.0));
-    writeUvQuad(this.rightPlayerQuad, buildPlayerCorners(rx, ry, rAnim.stretch, rAnim.lean, rAnim.bob, rAnim.rotRad, 1.0));
+    writeUvQuad(this.leftPlayerQuad, buildPlayerCorners(lx, ly, lAnim.stretch, lAnim.lean, lAnim.bob, lAnim.rotRad, 1.0 + lAnim.attackPulse * 0.45));
+    writeUvQuad(this.rightPlayerQuad, buildPlayerCorners(rx, ry, rAnim.stretch, rAnim.lean, rAnim.bob, rAnim.rotRad, 1.0 + rAnim.attackPulse * 0.45));
 
     const bHalf = 0.5 * BALL_SCALE;
     writeUvQuad(this.ballQuadData, [
@@ -610,8 +610,10 @@ export class PunchballRenderer {
     };
     pushGlow(-10.35, 0, 1.1 * RADIAL_GLOW_UNIT, 4.85 * RADIAL_GLOW_UNIT, THEME.cyanAccent, 0.3);
     pushGlow(10.35, 0, 1.1 * RADIAL_GLOW_UNIT, 4.85 * RADIAL_GLOW_UNIT, THEME.pinkAccent, 0.2);
-    pushGlow(lx, ly, 1.22 * PLAYER_SCALE * RADIAL_GLOW_UNIT, 1.34 * PLAYER_SCALE * RADIAL_GLOW_UNIT, THEME.cyanGlow, THEME.cyanGlow[3]);
-    pushGlow(rx, ry, 1.22 * PLAYER_SCALE * RADIAL_GLOW_UNIT, 1.34 * PLAYER_SCALE * RADIAL_GLOW_UNIT, THEME.pinkGlow, THEME.pinkGlow[3]);
+    const lGlowSize = 1 + lAnim.attackPulse * 1.4;
+    const rGlowSize = 1 + rAnim.attackPulse * 1.4;
+    pushGlow(lx, ly, 1.22 * PLAYER_SCALE * RADIAL_GLOW_UNIT * lGlowSize, 1.34 * PLAYER_SCALE * RADIAL_GLOW_UNIT * lGlowSize, THEME.cyanGlow, Math.min(1, THEME.cyanGlow[3] + lAnim.attackPulse * 1.8));
+    pushGlow(rx, ry, 1.22 * PLAYER_SCALE * RADIAL_GLOW_UNIT * rGlowSize, 1.34 * PLAYER_SCALE * RADIAL_GLOW_UNIT * rGlowSize, THEME.pinkGlow, Math.min(1, THEME.pinkGlow[3] + rAnim.attackPulse * 1.8));
     const bGlowSize = lerp(1.45, 2.15, ballEnergy) * BALL_SCALE * RADIAL_GLOW_UNIT;
     pushGlow(bx, by, bGlowSize, bGlowSize, ballGlowCol, ballGlowAlpha);
     for (const fl of fx.flashes) {

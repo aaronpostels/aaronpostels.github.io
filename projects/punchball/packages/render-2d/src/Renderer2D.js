@@ -1,18 +1,18 @@
-import { loadWgsl } from "../../render-core/wgsl.js?v=6931e6d707";
-import { SDF_SS, SDF_ATLAS_SIZE, sdfFont, buildSdfAtlas } from "./FontAtlas.js?v=6931e6d707";
-import { countTileInstances, fillTileInstances, tileChunks,                       } from "./Tilemap2D.js?v=6931e6d707";
-import { parallaxFrame,                    } from "./Parallax2D.js?v=6931e6d707";
-import { clampCamera2D, computeLetterboxViewport, packCamera2DUniform,                        } from "./Camera2D.js?v=6931e6d707";
-import { Light2D,                } from "./Light2D.js?v=6931e6d707";
-import { GpuParticles2D } from "./Particles2D.js?v=6931e6d707";
-import { svgTriangleList, tessellateSvgPath } from "./Svg2D.js?v=6931e6d707";
+import { loadWgsl } from "../../render-core/wgsl.js?v=7956201898";
+import { SDF_SS, SDF_ATLAS_SIZE, sdfFont, buildSdfAtlas } from "./FontAtlas.js?v=7956201898";
+import { countTileInstances, fillTileInstances, tileChunks,                       } from "./Tilemap2D.js?v=7956201898";
+import { parallaxFrame,                    } from "./Parallax2D.js?v=7956201898";
+import { clampCamera2D, computeLetterboxViewport, packCamera2DUniform,                        } from "./Camera2D.js?v=7956201898";
+import { Light2D,                } from "./Light2D.js?v=7956201898";
+import { GpuParticles2D } from "./Particles2D.js?v=7956201898";
+import { svgTriangleList, tessellateSvgPath } from "./Svg2D.js?v=7956201898";
 
-const shader2D         = await loadWgsl(new URL('../shaders/sprite_2d_instanced.wgsl?v=6931e6d707', import.meta.url), { validate: true });
-const tileShader2D         = await loadWgsl(new URL('../shaders/tile_2d.wgsl?v=6931e6d707', import.meta.url), { validate: true });
-const shapeShader2D         = await loadWgsl(new URL('../shaders/shape_2d.wgsl?v=6931e6d707', import.meta.url), { validate: true });
-const lineShader         = await loadWgsl(new URL('../shaders/line_2d.wgsl?v=6931e6d707', import.meta.url), { validate: true });
-const textShader2D         = await loadWgsl(new URL('../shaders/text_2d.wgsl?v=6931e6d707', import.meta.url), { validate: true });
-const blitShader2D         = await loadWgsl(new URL('../shaders/blit_2d.wgsl?v=6931e6d707', import.meta.url), { validate: true });
+const shader2D         = await loadWgsl(new URL('../shaders/sprite_2d_instanced.wgsl?v=7956201898', import.meta.url), { validate: true });
+const tileShader2D         = await loadWgsl(new URL('../shaders/tile_2d.wgsl?v=7956201898', import.meta.url), { validate: true });
+const shapeShader2D         = await loadWgsl(new URL('../shaders/shape_2d.wgsl?v=7956201898', import.meta.url), { validate: true });
+const lineShader         = await loadWgsl(new URL('../shaders/line_2d.wgsl?v=7956201898', import.meta.url), { validate: true });
+const textShader2D         = await loadWgsl(new URL('../shaders/text_2d.wgsl?v=7956201898', import.meta.url), { validate: true });
+const blitShader2D         = await loadWgsl(new URL('../shaders/blit_2d.wgsl?v=7956201898', import.meta.url), { validate: true });
 
                                                                  
                                                                 

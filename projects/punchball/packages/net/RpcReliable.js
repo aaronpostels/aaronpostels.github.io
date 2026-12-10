@@ -42,7 +42,7 @@ export class ReliableRpc {
   seenOrder          ;
   transport                      ;
   /**
-   * @param {import("./Rpc.js?v=6931e6d707").RpcRegistry} registry procedures this end can call and serve
+   * @param {import("./Rpc.js?v=7956201898").RpcRegistry} registry procedures this end can call and serve
    * @param {{send(b: Uint8Array): void, onMessage(fn: (b: Uint8Array) => void): void}} transport
    * @param {{retryMs?: number, maxTries?: number, onFail?: (name: string, seq: number) => void}} [opts]
    *   retryMs: wait before resending an unacked call; maxTries: total sends before a call is failed.
