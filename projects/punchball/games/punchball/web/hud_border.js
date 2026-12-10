@@ -2,7 +2,7 @@
 // Parses ArenaHudFrame.svg and builds the exact world-space HUD border strips,
 // diamonds, score marks, divider, and SDF glow quad parameters.
 
-import { THEME, lerpColor,           } from '../src/theme.js?v=3850c8926f';
+import { THEME, lerpColor,           } from '../src/theme.js?v=7875b94e83';
 
 const TARGET_FRAME_WIDTH = 21.94;
 const TARGET_FRAME_HEIGHT = 11.86;

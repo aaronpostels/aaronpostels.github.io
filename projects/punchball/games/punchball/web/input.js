@@ -5,7 +5,7 @@ import {
   VirtualPad,
                           
                             
-} from '../../../packages/runtime/VirtualPad.js?v=3850c8926f';
+} from '../../../packages/runtime/VirtualPad.js?v=7875b94e83';
                                                  
 
 const VPAD_DEADZONE = 0.18;

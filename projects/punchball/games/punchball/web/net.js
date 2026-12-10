@@ -13,7 +13,7 @@ import {
   serializeRules,
   stepSim,
   unpackInput,
-} from '../src/sim.js?v=3850c8926f';
+} from '../src/sim.js?v=7875b94e83';
              
              
               
@@ -21,7 +21,7 @@ import {
                 
                  
                        
-import { buildInviteUrl, generateRoomCode } from '../../../packages/net/index.js?v=3850c8926f';
+import { buildInviteUrl, generateRoomCode } from '../../../packages/net/index.js?v=7875b94e83';
 
 export const DEFAULT_SIGNALING_URL = 'wss://punchball-signal.postels-aaron.workers.dev';
 

@@ -1,4 +1,4 @@
-import { loadWgsl } from "../../render-core/wgsl.js?v=3850c8926f";
+import { loadWgsl } from "../../render-core/wgsl.js?v=7875b94e83";
 // CPU reference for 2D particles. It applies the same step as the GPU path: semi-implicit Euler (velocity first, then
 // position), an age countdown, and removal of dead particles. Storage is Float32 so a CPU run and a GPU run agree to
 // float precision. Dead particles are removed by swapping in the last live one, so the live range stays dense.
@@ -74,8 +74,8 @@ export function updateParticles2D(p                , dt        , gravity        
 export const PARTICLE2D_FLOATS = 8;
 export const PARTICLE2D_WORKGROUP = 64;
 
-export const PARTICLES2D_STEP_WGSL         = await loadWgsl(new URL('../shaders/particles_2d_step.wgsl?v=3850c8926f', import.meta.url), { validate: true });
-export const PARTICLES2D_DRAW_WGSL         = await loadWgsl(new URL('../shaders/particles_2d_draw.wgsl?v=3850c8926f', import.meta.url), { validate: true });
+export const PARTICLES2D_STEP_WGSL         = await loadWgsl(new URL('../shaders/particles_2d_step.wgsl?v=7875b94e83', import.meta.url), { validate: true });
+export const PARTICLES2D_DRAW_WGSL         = await loadWgsl(new URL('../shaders/particles_2d_draw.wgsl?v=7875b94e83', import.meta.url), { validate: true });
 
 /** The pool record of one particle, 8 floats, as the GPU reads it. */
 export function packParticle2D({ x = 0, y = 0, vx = 0, vy = 0, life }                 )           {

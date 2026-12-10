@@ -18,19 +18,19 @@ import {
                    
                          
                       
-} from '../src/sim.js?v=3850c8926f';
-import { createAiState, updateAi,                   } from '../src/ai.js?v=3850c8926f';
-import { THEME } from '../src/theme.js?v=3850c8926f';
-import { ArenaEffects } from './effects.js?v=3850c8926f';
-import { InputCollector } from './input.js?v=3850c8926f';
+} from '../src/sim.js?v=7875b94e83';
+import { createAiState, updateAi,                   } from '../src/ai.js?v=7875b94e83';
+import { THEME } from '../src/theme.js?v=7875b94e83';
+import { ArenaEffects } from './effects.js?v=7875b94e83';
+import { InputCollector } from './input.js?v=7875b94e83';
 import {
   PunchballOnlineSession,
   getInviteRoomCodeFromSearch,
   sanitizeRoomCode,
-} from './net.js?v=3850c8926f';
-import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=3850c8926f';
-import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=3850c8926f';
-import { PunchballRenderer,                    } from './renderer.js?v=3850c8926f';
+} from './net.js?v=7875b94e83';
+import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=7875b94e83';
+import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=7875b94e83';
+import { PunchballRenderer,                    } from './renderer.js?v=7875b94e83';
 
                                                                  
                                                   
@@ -812,9 +812,9 @@ async function main()                {
       deuceBannerEl.style.fontSize = `${pillFontPx}px`;
     }
 
-    // "YOU" + pulsing arrow over local player during kickoff and serve countdowns
+    // "YOU" + pulsing arrow over local player ONLY at match kickoff (first ~4s, fades smoothly)
     let localSide             = -1;
-    if (showHudBadges) {
+    if (showHudBadges && renderSim.tick < 240) {
       if (netSession.inOnlineMatch) {
         localSide = netSession.isHost ? 0 : 1;
       } else if (leftChoice.kind !== 'ai' && rightChoice.kind === 'ai') {
@@ -823,19 +823,27 @@ async function main()                {
         localSide = 1;
       }
     }
-    const kickoffAlpha = renderSim.tick < 260 ? Math.min(1, (260 - renderSim.tick) / 45) : 0;
-    const serveAlpha = renderSim.countdownTicks > 0 ? 1 : 0;
-    const youAlpha = localSide >= 0 ? Math.max(kickoffAlpha, serveAlpha) : 0;
+    const youAlpha = localSide >= 0 ? Math.min(1, (240 - renderSim.tick) / 40) : 0;
     if (youAlpha > 0.01 && localSide >= 0) {
       const pState = localSide === 0 ? renderSim.left : renderSim.right;
       const px = toFloat(pState.posX);
       const py = toFloat(pState.posY);
-      const youXNorm = 0.5 + px / (CAM_HALF_W * 2);
-      const youYNorm = 0.5 - (py + 1.25) / (CAM_HALF_H * 2);
+      const linX = px / (CAM_HALF_W * 2);
+      const linY = -(py + 1.25) / (CAM_HALF_H * 2);
+      const linPlayerY = -py / (CAM_HALF_H * 2);
+      // Match screen_effect.wgsl CRT barrel warp using player's X/Y so arrow aligns dead-center above player
+      let wx = linX;
+      let wyP = linPlayerY;
+      let wy = linY;
+      for (let i = 0; i < 2; i++) {
+        wx = linX / (1 + 0.07 * (wx * wx + wyP * wyP));
+        wyP = linPlayerY / (1 + 0.07 * (wx * wx + wyP * wyP));
+        wy = linY / (1 + 0.07 * (wx * wx + wy * wy));
+      }
       youIndicatorEl.style.display = 'flex';
       youIndicatorEl.className = localSide === 0 ? 'cyan' : 'pink';
-      youIndicatorEl.style.left = `${youXNorm * 100}%`;
-      youIndicatorEl.style.top = `${youYNorm * 100}%`;
+      youIndicatorEl.style.left = `${(0.5 + wx) * 100}%`;
+      youIndicatorEl.style.top = `${(0.5 + wy) * 100}%`;
       youIndicatorEl.style.opacity = youAlpha.toFixed(2);
       youIndicatorEl.style.fontSize = `${Math.max(12, Math.round(cssH * 0.024))}px`;
     } else {
