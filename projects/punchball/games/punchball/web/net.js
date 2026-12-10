@@ -324,6 +324,9 @@ export class PunchballOnlineSession {
     pc = null;
     dc = null;
     fallbackTimer = null;
+    startRetryTimer = null;
+    pendingIce = [];
+    remoteDescSet = false;
     tickAccumulator = 0;
     throttleCounter = 0;
     constructor(events = {}){
@@ -410,24 +413,33 @@ export class PunchballOnlineSession {
     startHostMatch() {
         if (!this._isHost || !this.isConnected) return false;
         this.beginRollbackSession(true);
-        this.sendPacket(MATCH_START_PACKET);
+        this.sendControlPacket(MATCH_START_PACKET);
+        this.clearStartRetryTimer();
+        this.startRetryTimer = setInterval(()=>{
+            if (!this._inOnlineMatch || !this._isHost || !this._rollback || this._rollback.highestRemoteFrame >= 0) {
+                this.clearStartRetryTimer();
+                return;
+            }
+            this.sendControlPacket(MATCH_START_PACKET);
+        }, 250);
         return true;
     }
     setPaused(paused, notifyPeer) {
         if (!this._inOnlineMatch) return;
         this._isPaused = paused;
         if (notifyPeer && this.isConnected) {
-            this.sendPacket(paused ? PAUSE_PACKET : RESUME_PACKET);
+            this.sendControlPacket(paused ? PAUSE_PACKET : RESUME_PACKET);
         }
     }
     leaveOnlineMatch(notifyPeer) {
         if (notifyPeer && this._inOnlineMatch && this.isConnected) {
-            this.sendPacket(LEAVE_PACKET);
+            this.sendControlPacket(LEAVE_PACKET);
         }
         this.stopOnlineMatch();
         this.disconnect();
     }
     stopOnlineMatch() {
+        this.clearStartRetryTimer();
         this._inOnlineMatch = false;
         this._isPaused = false;
         this._rollback = null;
@@ -534,6 +546,10 @@ export class PunchballOnlineSession {
             return;
         }
         if (msg.t === 'pkt' && typeof msg.d === 'string') {
+            if (msg.d.startsWith('M|')) {
+                this.handlePacket(msg.d);
+                return;
+            }
             if (this._transportMode !== 'P2P') {
                 this.activateRelay();
                 this.handlePacket(msg.d);
@@ -547,7 +563,11 @@ export class PunchballOnlineSession {
             const pc = this.pc;
             if (!pc) return;
             if (msg.k === 'offer' && !this._isHost && msg.sdp) {
-                pc.setRemoteDescription(msg.sdp).then(()=>pc.createAnswer()).then((ans)=>pc.setLocalDescription(ans).then(()=>{
+                pc.setRemoteDescription(msg.sdp).then(()=>{
+                    this.remoteDescSet = true;
+                    this.flushPendingIce(pc);
+                    return pc.createAnswer();
+                }).then((ans)=>pc.setLocalDescription(ans).then(()=>{
                         this.sendSignal({
                             t: 'sig',
                             k: 'answer',
@@ -555,9 +575,16 @@ export class PunchballOnlineSession {
                         });
                     })).catch(()=>this.activateRelay());
             } else if (msg.k === 'answer' && this._isHost && msg.sdp) {
-                pc.setRemoteDescription(msg.sdp).catch(()=>this.activateRelay());
+                pc.setRemoteDescription(msg.sdp).then(()=>{
+                    this.remoteDescSet = true;
+                    this.flushPendingIce(pc);
+                }).catch(()=>this.activateRelay());
             } else if (msg.k === 'ice' && msg.c) {
-                pc.addIceCandidate(msg.c).catch(()=>{});
+                if (this.remoteDescSet) {
+                    pc.addIceCandidate(msg.c).catch(()=>{});
+                } else {
+                    this.pendingIce.push(msg.c);
+                }
             }
         }
     }
@@ -638,7 +665,7 @@ export class PunchballOnlineSession {
     activateRelay() {
         if (this._transportMode === 'P2P' || this._transportMode === 'RELAY') return;
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            this.clearFallbackTimer();
+            this.cleanupPeerConnection();
             this._transportMode = 'RELAY';
             this.setState('ready');
             this.events.onTransportReady?.('RELAY');
@@ -647,16 +674,19 @@ export class PunchballOnlineSession {
     handlePacket(payload) {
         if (!payload) return;
         if (payload === MATCH_START_PACKET && !this._isHost) {
+            if (this._inOnlineMatch) return;
             this.beginRollbackSession(false);
             this.events.onRemoteMatchStarted?.();
             return;
         }
         if (payload === PAUSE_PACKET && this._inOnlineMatch) {
+            if (this._isPaused) return;
             this._isPaused = true;
             this.events.onRemotePaused?.();
             return;
         }
         if (payload === RESUME_PACKET && this._inOnlineMatch) {
+            if (!this._isPaused) return;
             this._isPaused = false;
             this.events.onRemoteResumed?.();
             return;
@@ -670,7 +700,32 @@ export class PunchballOnlineSession {
         if (!this._inOnlineMatch || this._isPaused || !this._rollback) return;
         const decoded = decodeRollbackInputPacket(payload);
         if (decoded) {
+            this.clearStartRetryTimer();
             this._rollback.receiveRemoteInputs(decoded.latestFrame, decoded.inputs);
+        }
+    }
+    flushPendingIce(pc) {
+        const queued = this.pendingIce;
+        this.pendingIce = [];
+        for (const c of queued){
+            pc.addIceCandidate(c).catch(()=>{});
+        }
+    }
+    sendControlPacket(payload) {
+        this.sendPacket(payload);
+        if (this._transportMode === 'P2P' && this.ws && this.ws.readyState === WebSocket.OPEN) {
+            try {
+                this.ws.send(JSON.stringify({
+                    t: 'pkt',
+                    d: payload
+                }));
+            } catch  {}
+        }
+    }
+    clearStartRetryTimer() {
+        if (this.startRetryTimer !== null) {
+            clearInterval(this.startRetryTimer);
+            this.startRetryTimer = null;
         }
     }
     handlePeerLeft() {
@@ -727,6 +782,8 @@ export class PunchballOnlineSession {
     }
     cleanupPeerConnection() {
         this.clearFallbackTimer();
+        this.pendingIce = [];
+        this.remoteDescSet = false;
         if (this.dc) {
             try {
                 this.dc.onopen = this.dc.onmessage = this.dc.onclose = this.dc.onerror = null;

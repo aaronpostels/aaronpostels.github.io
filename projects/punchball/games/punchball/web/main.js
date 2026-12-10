@@ -27,27 +27,26 @@ async function main() {
     document.addEventListener('fullscreenchange', applyStageLayout);
     const fsBtn = document.getElementById('btn-fullscreen');
     const canFullscreen = typeof document.documentElement.requestFullscreen === 'function';
+    let touchDetectedForFs = isMobileTouchPrimary(window);
     const updateFsBtn = ()=>{
         if (!fsBtn) return;
         const isFs = Boolean(document.fullscreenElement);
-        fsBtn.textContent = isFs ? '✕ EXIT' : '⛶ FULLSCREEN';
+        fsBtn.classList.toggle('visible', touchDetectedForFs && !isFs);
     };
     if (fsBtn && canFullscreen) {
-        if (isMobileTouchPrimary(window)) fsBtn.classList.add('visible');
         window.addEventListener('pointerdown', (e)=>{
-            if (e.pointerType === 'touch') fsBtn.classList.add('visible');
+            if (e.pointerType === 'touch') {
+                touchDetectedForFs = true;
+                updateFsBtn();
+            }
         }, {
             passive: true
         });
         fsBtn.addEventListener('click', ()=>{
-            if (document.fullscreenElement) {
-                void document.exitFullscreen?.().catch(()=>{});
-            } else {
-                void document.documentElement.requestFullscreen().then(()=>{
-                    const orient = window.screen.orientation;
-                    return orient?.lock?.('landscape');
-                }).catch(()=>{});
-            }
+            void document.documentElement.requestFullscreen().then(()=>{
+                const orient = window.screen.orientation;
+                return orient?.lock?.('landscape');
+            }).catch(()=>{});
         });
         document.addEventListener('fullscreenchange', updateFsBtn);
         updateFsBtn();
@@ -522,26 +521,40 @@ async function main() {
     let unscaledTime = 0;
     let gameTime = 0;
     let accumulator = 0;
+    let latchedLeftAttack = false;
+    let latchedRightAttack = false;
+    let latchedOnlineAttack = false;
     const readPlayerInput = (slot, choice, nowSec)=>{
         if (choice.kind === 'ai') {
             return updateAi(slot === 0 ? leftAi : rightAi, sim, slot, nowSec);
         }
-        if (choice.kind === 'controller') {
-            return input.readGamepad(choice.controllerIndex);
-        }
-        return input.readKeyboard(0, screen === 'match');
+        const base = choice.kind === 'controller' ? input.readGamepad(choice.controllerIndex) : input.readKeyboard(0, screen === 'match');
+        const latched = slot === 0 ? latchedLeftAttack : latchedRightAttack;
+        if (slot === 0) latchedLeftAttack = false;
+        else latchedRightAttack = false;
+        return {
+            moveDir: base.moveDir,
+            jumpHeld: base.jumpHeld,
+            attackPressed: base.attackPressed || latched
+        };
     };
     const readLocalOnlineInput = ()=>{
         const kb = input.readKeyboard(0, screen === 'match');
+        const latched = latchedOnlineAttack;
+        latchedOnlineAttack = false;
         if (input.getConnectedGamepads().length > 0) {
             const gp = input.readGamepad(0);
             return {
                 moveDir: kb.moveDir !== 0 ? kb.moveDir : gp.moveDir,
                 jumpHeld: kb.jumpHeld || gp.jumpHeld,
-                attackPressed: kb.attackPressed || gp.attackPressed
+                attackPressed: kb.attackPressed || gp.attackPressed || latched
             };
         }
-        return kb;
+        return {
+            moveDir: kb.moveDir,
+            jumpHeld: kb.jumpHeld,
+            attackPressed: kb.attackPressed || latched
+        };
     };
     const routeSimEvents = (state, ev)=>{
         if (ev.leftAttackStarted) {
@@ -619,7 +632,7 @@ async function main() {
             if (pausePressed) resumeMatch();
         }
         let dtGame = 0;
-        if (screen === 'menu' || screen === 'lobby') {
+        if (screen === 'menu' || screen === 'lobby' && netSession.state !== 'negotiating') {
             fx.hitStopRemaining = 0;
             dtGame = rawDt;
             gameTime += rawDt;
@@ -640,6 +653,16 @@ async function main() {
                 fx.glitchTimer = 0;
             }
         } else if (screen === 'match') {
+            if (netSession.inOnlineMatch) {
+                const kb = input.readKeyboard(0, true);
+                const gpAtk = input.getConnectedGamepads().length > 0 && input.readGamepad(0).attackPressed;
+                if (kb.attackPressed || gpAtk) latchedOnlineAttack = true;
+            } else {
+                if (leftChoice.kind === 'keyboard' && input.readKeyboard(0, true).attackPressed) latchedLeftAttack = true;
+                else if (leftChoice.kind === 'controller' && input.readGamepad(leftChoice.controllerIndex).attackPressed) latchedLeftAttack = true;
+                if (rightChoice.kind === 'keyboard' && input.readKeyboard(0, true).attackPressed) latchedRightAttack = true;
+                else if (rightChoice.kind === 'controller' && input.readGamepad(rightChoice.controllerIndex).attackPressed) latchedRightAttack = true;
+            }
             if (netSession.inOnlineMatch) {
                 fx.hitStopRemaining = 0;
                 dtGame = rawDt;
