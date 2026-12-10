@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 1844 1029" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(1,0,0,1,-38.319043,-28.156719)">
+        <g transform="matrix(1.377409,0,0,1.377409,-32.126329,-26.115086)">
+            <g id="Center_Diamond" transform="matrix(1,0,0,1,0.1425,-3.064604)">
+                <path d="M720.142,765.065L732.142,777.065L720.142,789.065L708.142,777.065L720.142,765.065Z" style="fill:white;"/>
+            </g>
+            <g id="Right_Diamond" transform="matrix(1,0,0,1,0,-3.064604)">
+                <path d="M1062.119,771.065L1068.119,777.065L1062.119,783.065L1056.119,777.065L1062.119,771.065Z" style="fill:white;"/>
+            </g>
+            <g id="Left_Diamond" transform="matrix(1,0,0,1,0,-3.064604)">
+                <path d="M378.449,771.065L384.449,777.065L378.449,783.065L372.449,777.065L378.449,771.065Z" style="fill:white;"/>
+            </g>
+            <g id="Border" transform="matrix(0.976964,0,0,0.975637,16.592223,15.866998)">
+                <path d="M876.661,34.186L876.661,31.684L1405.203,31.684L1405.203,778.316L35.366,778.316L35.366,31.684L563.908,31.684L563.908,34.186L37.864,34.186L37.864,775.814L1402.705,775.814L1402.705,34.186L876.661,34.186Z" style="fill:white;"/>
+            </g>
+            <g id="Left_Team_Score_Mark" transform="matrix(0.726001,0,0,0.726001,22.605185,18.959573)">
+                <path d="M767.124,38.319L808.99,85.853L796.288,85.853L744.613,38.319L767.124,38.319Z" style="fill:white;"/>
+            </g>
+            <g id="RIght_Team_Score_Mark" transform="matrix(-0.726289,0,0,0.726001,1418.178526,18.959573)">
+                <path d="M767.121,38.319L808.987,85.853L796.287,85.853L744.613,38.319L767.121,38.319Z" style="fill:white;"/>
+            </g>
+            <g id="Border_Score" transform="matrix(0.726001,0,0,0.726001,23.334778,18.233572)">
+                <rect x="798.355" y="83.491" width="323.26" height="3.362" style="fill:white;"/>
+            </g>
+            <g id="Divider_Score" transform="matrix(0,0.098362,0.431897,-0,683.498763,-39.126382)">
+                <rect x="798.355" y="83.491" width="323.26" height="3.362" style="fill:white;"/>
+            </g>
+        </g>
+    </g>
+</svg>

@@ -1,148 +1,639 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Play Punchball! | ducklin.de</title>
-    <link rel="icon" type="image/png" href="logo.png">
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        background: #000;
-        overflow: hidden;
-        touch-action: none;
-        -webkit-user-select: none;
-        user-select: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #unity-container {
-        position: relative;
-        width: min(100vw, calc(100vh * 16 / 9));
-        height: min(100vh, calc(100vw * 9 / 16));
-        background: #000;
-      }
-      #unity-canvas {
-        width: 100%;
-        height: 100%;
-        display: block;
-        background: #000;
-      }
-      #unity-loading-bar {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: #000;
-        transition: opacity 0.35s ease;
-        z-index: 10;
-      }
-      #start {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        padding: 16px;
-        color: #fff;
-        font: 15px/1.5 system-ui, sans-serif;
-        text-align: center;
-        background: #000;
-        z-index: 20;
-      }
-      #start p { margin: 0; max-width: 52ch; }
-      #start a { color: #00dcff; }
-      #start button {
-        font: 700 16px system-ui, sans-serif;
-        padding: 10px 28px;
-        color: #000;
-        background: #00dcff;
-        border: 0;
-        cursor: pointer;
-      }
-      #ducklin-logo {
-        width: min(36%, 320px);
-        height: auto;
-        margin-bottom: 24px;
-        user-select: none;
-        pointer-events: none;
-      }
-      #unity-progress-bar-empty {
-        width: min(40%, 300px);
-        height: 14px;
-        border: 2px solid #fff;
-        background: #111;
-      }
-      #unity-progress-bar-full {
-        width: 0%;
-        height: 100%;
-        background: #fff;
-        transition: width 0.1s linear;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="unity-container">
-      <canvas id="unity-canvas" width="1920" height="1080" tabindex="-1"></canvas>
-      <div id="start">
-        <button type="button" id="play">Play Punchball!</button>
-        <p>Desktop: A/D move, W/Space jump, F or click punch, Esc pause, F11 fullscreen. Mobile: on-screen touch controls.</p>
-        <p>Online 2-player lobbies use Cloudflare Workers for room matchmaking and WebRTC peer-to-peer connections (your IP address is exchanged to connect to your opponent).</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Play Punchball! | ducklin.de</title>
+<link rel="icon" type="image/png" href="./assets/StartupLogo.png">
+<style>
+  @font-face {
+    font-family: 'Rajdhani';
+    src: url('./assets/Rajdhani-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Rajdhani', system-ui, sans-serif;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  #c {
+    display: block;
+    width: 100vw;
+    height: 100dvh;
+  }
+
+  #btn-fullscreen {
+    display: none;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    top: max(12px, env(safe-area-inset-top));
+    height: 44px;
+    padding: 0 14px;
+    background: rgba(4, 8, 17, 0.82);
+    border: 2px solid rgba(0, 229, 255, 0.75);
+    border-radius: 8px;
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    z-index: 300;
+    touch-action: manipulation;
+  }
+  #btn-fullscreen.visible { display: flex; align-items: center; gap: 6px; }
+
+  #boot-status {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 14px 22px;
+    background: rgba(4, 8, 17, 0.96);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    color: #e2e8f0;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+    z-index: 9999;
+  }
+  #boot-status.err { color: #ff2a85; border-color: #ff2a85; }
+
+  /* World-aligned HUD layer inside 16:9 letterbox */
+  #hud-layer {
+    position: fixed;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .world-score {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    line-height: 1;
+    text-shadow: 0.05em 0.05em 0 rgba(0, 1, 5, 0.92);
+  }
+  #score-left { color: #00e5ff; }
+  #score-right { color: #ff0d2e; }
+
+  #countdown-text {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    line-height: 1;
+    text-shadow: 5px 5px 0 rgba(0, 0, 0, 0.92);
+  }
+
+  /* Fixed 1920x1080 16:9 UI stage scaled uniformly into the letterboxed game rect */
+  #ui-stage {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: top left;
+    pointer-events: none;
+    visibility: hidden;
+    z-index: 100;
+  }
+
+  /* Title Screen Overlay (1920x1080 virtual coordinates matching TitleScreen2D.cs) */
+  #menu-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 18, 0.62);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 248px;
+    pointer-events: auto;
+  }
+
+  .logo-stack {
+    position: relative;
+    width: 1120px;
+    height: 180.55px;
+  }
+  #logo-stack {
+    margin-bottom: 197px;
+  }
+  #lobby-logo-stack {
+    margin-bottom: 57px;
+  }
+  .logo-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .logo-layer img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+  .logo-layer img.ball-part {
+    /* Tint white mask to PinkAccent #ff2a85 */
+    filter: brightness(0) saturate(100%) invert(27%) sepia(92%) saturate(4200%) hue-rotate(324deg) brightness(102%) contrast(102%);
+  }
+
+  .menu-row {
+    display: flex;
+    gap: 36px;
+    align-items: stretch;
+    width: 1332px;
+    justify-content: center;
+  }
+
+  .player-card {
+    position: relative;
+    width: 420px;
+    flex: 0 0 420px;
+    height: 172px;
+    background: rgba(4, 8, 17, 0.96);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 14px 10px;
+  }
+  .player-card::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 5px;
+  }
+  .player-card.cyan::before { background: #00e5ff; }
+  .player-card.pink::before { background: #ff2a85; }
+
+  .card-title {
+    font-size: 28px;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .card-divider {
+    width: calc(100% - 36px);
+    height: 1px;
+    background: rgba(112, 128, 153, 0.35);
+    margin-bottom: 10px;
+  }
+
+  .selector-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 42px;
+  }
+  .arrow-btn {
+    width: 46px;
+    height: 40px;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 30px;
+    cursor: pointer;
+  }
+  .arrow-btn:hover { color: #00e5ff; }
+  .choice-label {
+    font-size: 24px;
+    letter-spacing: 0.06em;
+  }
+
+  .diff-wrap {
+    position: relative;
+    margin-top: 6px;
+    display: flex;
+    justify-content: center;
+  }
+  .diff-btn {
+    min-width: 140px;
+    height: 34px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: #adc2dc;
+    cursor: pointer;
+  }
+  .cyan .diff-btn {
+    background: rgba(0, 229, 255, 0.14);
+    border: 1.5px solid rgba(0, 229, 255, 0.7);
+  }
+  .pink .diff-btn {
+    background: rgba(255, 42, 133, 0.14);
+    border: 1.5px solid rgba(255, 42, 133, 0.7);
+  }
+  .diff-popup {
+    display: none;
+    position: absolute;
+    bottom: 42px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    flex-direction: column;
+    background: rgba(2, 6, 15, 0.99);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    z-index: 20;
+  }
+  .diff-opt {
+    height: 34px;
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .diff-opt:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+  .center-col {
+    width: 420px;
+    flex: 0 0 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .start-btn {
+    position: relative;
+    height: 90px;
+    background: rgba(6, 17, 37, 0.96);
+    border: 2.5px solid rgba(112, 128, 153, 0.85);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 36px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .start-btn::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; width: 50%; height: 4px;
+    background: #00e5ff;
+  }
+  .start-btn::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; width: 50%; height: 4px;
+    background: #ff2a85;
+  }
+  .start-btn:hover { background: rgba(12, 30, 62, 0.98); }
+
+  .online-btn {
+    height: 68px;
+    background: rgba(6, 13, 28, 0.96);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .online-btn:hover { background: rgba(16, 30, 56, 0.98); }
+
+  .controls-hint {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    color: rgba(148, 163, 184, 0.82);
+  }
+
+  /* Online Lobby Overlay (matching TitleScreen2D.DrawLobby) */
+  #lobby-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 18, 0.62);
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 248px;
+    pointer-events: auto;
+  }
+  .lobby-card {
+    position: relative;
+    width: 740px;
+    height: 310px;
+    background: rgba(4, 8, 17, 0.96);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    padding: 18px 32px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .lobby-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; width: 50%; height: 5px;
+    background: #00e5ff;
+  }
+  .lobby-card::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; width: 50%; height: 5px;
+    background: #ff2a85;
+  }
+  #lobby-connect {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 1;
+    padding-top: 10px;
+  }
+  .lobby-cols {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    gap: 20px;
+  }
+  .lobby-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .lobby-vdiv {
+    width: 1px;
+    background: rgba(112, 128, 153, 0.35);
+    align-self: stretch;
+  }
+  .lobby-sublabel {
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: #adc2dc;
+  }
+  .join-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    height: 58px;
+  }
+  #join-code-input {
+    width: 62%;
+    height: 58px;
+    background: #02040a;
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #join-code-input:focus { border-color: #ff2a85; }
+  .lobby-btn {
+    background: rgba(6, 13, 28, 0.96);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lobby-btn.cyan { border-color: #00e5ff; }
+  .lobby-btn.pink { border-color: #ff2a85; }
+  .lobby-btn.small { font-size: 16px; color: #adc2dc; }
+  .lobby-btn:hover { background: rgba(16, 30, 56, 0.98); color: #fff; }
+  #btn-host { width: 100%; height: 58px; }
+  #btn-join { flex: 1; height: 58px; }
+  #lobby-notice {
+    margin-top: auto;
+    min-height: 24px;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: #adc2dc;
+    text-align: center;
+  }
+  #lobby-room {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    flex: 1;
+    padding-top: 6px;
+  }
+  #lobby-code {
+    font-size: 40px;
+    letter-spacing: 0.1em;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  #btn-copy-invite {
+    width: 280px;
+    height: 42px;
+    margin-bottom: 10px;
+  }
+  #lobby-status {
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: #adc2dc;
+    margin-bottom: auto;
+  }
+  .lobby-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    width: 100%;
+  }
+  #btn-online-start { width: 300px; height: 52px; }
+  #btn-leave-room { min-width: 160px; padding: 0 24px; height: 52px; }
+  #btn-lobby-back {
+    margin-top: 20px;
+    width: 220px;
+    height: 46px;
+  }
+
+  /* Pause Overlay */
+  #pause-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(1, 3, 11, 0.78);
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+  .pause-card {
+    position: relative;
+    width: 420px;
+    background: rgba(4, 8, 17, 0.96);
+    border: 2px solid rgba(112, 128, 153, 0.85);
+    padding: 22px 36px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .pause-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; width: 50%; height: 5px;
+    background: #00e5ff;
+  }
+  .pause-card::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; width: 50%; height: 5px;
+    background: #ff2a85;
+  }
+  .pause-btn {
+    width: 100%;
+    height: 56px;
+    background: rgba(6, 13, 28, 0.96);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .pause-btn.cyan { border: 2px solid #00e5ff; }
+  .pause-btn.pink { border: 2px solid #ff2a85; }
+  .pause-btn:hover { background: rgba(16, 30, 56, 0.98); }
+</style>
+</head>
+<body>
+<div id="boot-curtain" style="position:fixed;inset:0;background:#000;z-index:9997;"></div>
+<canvas id="c"></canvas>
+<button id="btn-fullscreen" type="button" aria-label="Toggle Fullscreen">⛶ FULLSCREEN</button>
+<div id="boot-status" style="display:none"></div>
+
+<div id="hud-layer">
+  <div id="score-left" class="world-score">0</div>
+  <div id="score-right" class="world-score">0</div>
+  <div id="countdown-text">3</div>
+</div>
+
+<div id="ui-stage">
+<div id="menu-overlay">
+  <div id="logo-stack" class="logo-stack"></div>
+  <div class="menu-row">
+    <div class="player-card cyan">
+      <div class="card-title">PLAYER 1</div>
+      <div class="card-divider"></div>
+      <div class="selector-row">
+        <button id="p1-prev" class="arrow-btn" type="button">‹</button>
+        <div id="p1-choice" class="choice-label">KEYBOARD</div>
+        <button id="p1-next" class="arrow-btn" type="button">›</button>
       </div>
-      <div id="unity-loading-bar">
-        <img id="ducklin-logo" src="logo.png" alt="Ducklin">
-        <div id="unity-progress-bar-empty">
-          <div id="unity-progress-bar-full"></div>
+      <div id="p1-diff-wrap" class="diff-wrap" style="display:none">
+        <button id="p1-diff-btn" class="diff-btn" type="button">NORMAL ▾</button>
+        <div id="p1-diff-popup" class="diff-popup">
+          <button id="p1-diff-easy" class="diff-opt" type="button">EASY</button>
+          <button id="p1-diff-normal" class="diff-opt" type="button">NORMAL</button>
+          <button id="p1-diff-hard" class="diff-opt" type="button">HARD</button>
         </div>
       </div>
     </div>
-    <script>
-      var canvas = document.querySelector("#unity-canvas");
-      var loadingBar = document.querySelector("#unity-loading-bar");
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/web.loader.js";
-      var config = {
-        arguments: [],
-        dataUrl: buildUrl + "/web.data.unityweb",
-        frameworkUrl: buildUrl + "/web.framework.js.unityweb",
-        codeUrl: buildUrl + "/web.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "Ducklin",
-        productName: "Punchball",
-        productVersion: "1.0",
-        matchWebGLToCanvasSize: false,
-      };
 
-      var roomParam = new URLSearchParams(window.location.search).get("room");
-      if (roomParam) {
-        document.querySelector("#play").textContent = "Join Punchball Room " + roomParam.toUpperCase();
-      }
+    <div class="center-col">
+      <button id="btn-start" class="start-btn" type="button">START MATCH</button>
+      <button id="btn-online" class="online-btn" type="button">ONLINE LOBBY</button>
+    </div>
 
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = (100 * progress) + "%";
-        }).then((unityInstance) => {
-          loadingBar.style.opacity = "0";
-          setTimeout(() => { loadingBar.style.display = "none"; }, 350);
-        }).catch((message) => {
-          alert(message);
-        });
-      };
-      document.querySelector("#play").onclick = () => {
-        document.querySelector("#start").remove();
-        document.body.appendChild(script);
-      };
-    </script>
-  </body>
+    <div class="player-card pink">
+      <div class="card-title">PLAYER 2</div>
+      <div class="card-divider"></div>
+      <div class="selector-row">
+        <button id="p2-prev" class="arrow-btn" type="button">‹</button>
+        <div id="p2-choice" class="choice-label">AI</div>
+        <button id="p2-next" class="arrow-btn" type="button">›</button>
+      </div>
+      <div id="p2-diff-wrap" class="diff-wrap">
+        <button id="p2-diff-btn" class="diff-btn" type="button">NORMAL ▾</button>
+        <div id="p2-diff-popup" class="diff-popup">
+          <button id="p2-diff-easy" class="diff-opt" type="button">EASY</button>
+          <button id="p2-diff-normal" class="diff-opt" type="button">NORMAL</button>
+          <button id="p2-diff-hard" class="diff-opt" type="button">HARD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="controls-hint">MOVE: A/D or ARROWS &nbsp;•&nbsp; JUMP: SPACE/W/UP &nbsp;•&nbsp; PUNCH: F / CLICK / ENTER &nbsp;•&nbsp; ESC: PAUSE</div>
+</div>
+
+<div id="lobby-overlay">
+  <div id="lobby-logo-stack" class="logo-stack"></div>
+  <div class="lobby-card">
+    <div class="card-title">ONLINE LOBBY</div>
+    <div class="card-divider" style="width:100%"></div>
+
+    <div id="lobby-connect">
+      <div class="lobby-cols">
+        <div class="lobby-col">
+          <div class="lobby-sublabel">CREATE ROOM</div>
+          <button id="btn-host" class="lobby-btn cyan" type="button">HOST ROOM</button>
+        </div>
+        <div class="lobby-vdiv"></div>
+        <div class="lobby-col">
+          <div class="lobby-sublabel">JOIN BY CODE</div>
+          <div class="join-row">
+            <input id="join-code-input" type="text" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" />
+            <button id="btn-join" class="lobby-btn pink" type="button">JOIN</button>
+          </div>
+        </div>
+      </div>
+      <div id="lobby-notice"></div>
+    </div>
+
+    <div id="lobby-room">
+      <div id="lobby-code">CODE:</div>
+      <button id="btn-copy-invite" class="lobby-btn small" type="button">COPY INVITE LINK</button>
+      <div id="lobby-status"></div>
+      <div class="lobby-actions">
+        <button id="btn-online-start" class="lobby-btn cyan" type="button" style="display:none">START MATCH</button>
+        <button id="btn-leave-room" class="lobby-btn pink" type="button">LEAVE ROOM</button>
+      </div>
+    </div>
+  </div>
+  <button id="btn-lobby-back" class="lobby-btn small" type="button">BACK</button>
+</div>
+
+<div id="pause-overlay">
+  <div class="pause-card">
+    <div id="pause-title" class="card-title">PAUSED</div>
+    <div class="card-divider" style="width:100%"></div>
+    <button id="btn-resume" class="pause-btn cyan" type="button">RESUME</button>
+    <button id="btn-menu" class="pause-btn pink" type="button">RETURN TO MENU</button>
+  </div>
+</div>
+</div>
+
+<script>
+  (function () {
+    var stage = document.getElementById('ui-stage');
+    if (!stage) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    var s = Math.min(w / 1920, h / 1080);
+    var x = (w - 1920 * s) * 0.5, y = (h - 1080 * s) * 0.5;
+    stage.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')';
+    stage.style.visibility = 'visible';
+  })();
+</script>
+<script type="module" src="./games/punchball/web/main.js"></script>
+</body>
 </html>

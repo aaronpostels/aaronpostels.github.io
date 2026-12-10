@@ -1,0 +1,23 @@
+import { loadWgsl, loadWgslSync } from '../render-core/wgsl.js';
+import { SHADERS_2D, register2DPasses } from './pass.js';
+export { SHADERS_2D, register2DPasses } from './pass.js';
+export { Renderer2D, blendState2D, depthStencilState2D } from './src/Renderer2D.js';
+export { countTileInstances, fillTileInstances, tileChunks } from './src/Tilemap2D.js';
+export { parallaxFrame } from './src/Parallax2D.js';
+export { clampCamera2D, computeLetterboxViewport, packCamera2DUniform } from './src/Camera2D.js';
+export { Trail2D, TRAIL2D_FLOATS_PER_VERTEX, TRAIL2D_VERTEX_STRIDE, TRAIL2D_VERTEX_LAYOUT, TRAIL2D_SHADER_PATH, TRAIL2D_SHADER_URL, TRAIL2D_WGSL } from './src/Trail2D.js';
+export { Light2D, LIGHT2D_WGSL, packLights2D, lightAt2D, pixelToWorld2D, shadowed2D, shadowGeometry2D } from './src/Light2D.js';
+export { GpuParticles2D, PARTICLES2D_STEP_WGSL, PARTICLES2D_DRAW_WGSL } from './src/Particles2D.js';
+export { svgTriangleList, tessellateSvgPath } from './src/Svg2D.js';
+export { cubicToPolyline } from './src/Path2D.js';
+export { SDF_SS, SDF_ATLAS_SIZE, DEFAULT_SDF_FONT_STACK, sdfFont, buildSdfAtlas, registerFontFamily, getRegisteredFonts, loadCustomFont } from './src/FontAtlas.js';
+export async function loadValidatedShader2D(name) {
+    return loadWgsl(SHADERS_2D[name], {
+        validate: true
+    });
+}
+export function loadShader2DSync(name) {
+    return loadWgslSync(SHADERS_2D[name], {
+        validate: true
+    });
+}
