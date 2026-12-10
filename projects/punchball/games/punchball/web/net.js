@@ -8,14 +8,14 @@ import {
   packInput,
   stepSim,
   unpackInput,
-} from '../src/sim.js';
+} from '../src/sim.js?v=6931e6d707';
              
               
                     
                 
                  
                        
-import { buildInviteUrl, generateRoomCode } from '../../../packages/net/index.js';
+import { buildInviteUrl, generateRoomCode } from '../../../packages/net/index.js?v=6931e6d707';
 
 export const DEFAULT_SIGNALING_URL = 'wss://punchball-signal.postels-aaron.workers.dev';
 
@@ -241,6 +241,10 @@ export class PunchballRollbackEngine {
     return this._currentFrame;
   }
 
+  get confirmedFrame()         {
+    return this.lastConfirmedRemoteFrame;
+  }
+
   get highestRemoteFrame()         {
     return this.highestRemoteFrameReceived;
   }
@@ -369,6 +373,14 @@ export class PunchballRollbackEngine {
     return computeStateHash(this._currentState);
   }
 
+  /** State hash BEFORE `frame` (using confirmed inputs 0..frame-1), or null if out of buffer window. */
+  getConfirmedStateHash(frame        )                {
+    if (frame < 0 || frame >= this._currentFrame || frame > this.lastConfirmedRemoteFrame + 1) return null;
+    if (this._currentFrame - frame >= PunchballRollbackEngine.BufferSize) return null;
+    const saved = this.stateBeforeFrame[frame & (PunchballRollbackEngine.BufferSize - 1)];
+    return saved ? computeStateHash(saved) : null;
+  }
+
           rollbackAndReplay(fromFrame        )       {
     const mask = PunchballRollbackEngine.BufferSize - 1;
     const oldestAvailable = Math.max(0, this._currentFrame - PunchballRollbackEngine.BufferSize + 1);
@@ -431,6 +443,7 @@ export class PunchballRollbackEngine {
                                
                                  
                                              
+                                     
  
 
                          
@@ -465,6 +478,8 @@ export class PunchballOnlineSession {
 
           tickAccumulator = 0;
           throttleCounter = 0;
+          nextSyncCheckFrame = 60;
+          desyncReported = false;
 
   constructor(events                     = {}) {
     this.events = events;
@@ -646,6 +661,15 @@ export class PunchballOnlineSession {
         if (packet) this.sendPacket(packet);
         onEvents(ev);
       }
+
+      if (this._isHost && !this.desyncReported && this._rollback.confirmedFrame >= this.nextSyncCheckFrame) {
+        const checkFrame = this.nextSyncCheckFrame;
+        this.nextSyncCheckFrame += 60;
+        const hash = this._rollback.getConfirmedStateHash(checkFrame);
+        if (hash !== null) {
+          this.sendPacket(`H|${checkFrame}|${hash}`);
+        }
+      }
     }
 
     return this._rollback.currentState;
@@ -661,6 +685,8 @@ export class PunchballOnlineSession {
     this._isPaused = false;
     this.tickAccumulator = 0;
     this.throttleCounter = 0;
+    this.nextSyncCheckFrame = 60;
+    this.desyncReported = false;
     this._rollback = new PunchballRollbackEngine(isHost);
   }
 
@@ -900,7 +926,21 @@ export class PunchballOnlineSession {
       return;
     }
 
-    if (!this._inOnlineMatch || this._isPaused || !this._rollback) return;
+    if (!this._inOnlineMatch || !this._rollback) return;
+
+    if (payload.startsWith('H|')) {
+      const parts = payload.split('|');
+      const frame = Number(parts[1]);
+      const remoteHash = Number(parts[2]);
+      if (Number.isInteger(frame) && Number.isInteger(remoteHash)) {
+        const localHash = this._rollback.getConfirmedStateHash(frame);
+        if (localHash !== null && localHash !== remoteHash && !this.desyncReported) {
+          this.desyncReported = true;
+          this.events.onDesync?.(frame);
+        }
+      }
+      return;
+    }
 
     const decoded = decodeRollbackInputPacket(payload);
     if (decoded) {

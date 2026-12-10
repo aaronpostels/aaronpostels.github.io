@@ -10,7 +10,7 @@ export {
   decodeDeltaSnapshot,
   hashWorldDeltaState,
   cloneWorldDeltaState,
-} from './Rollback.js';
+} from './Rollback.js?v=6931e6d707';
 
              
               
@@ -21,20 +21,20 @@ export {
                   
                  
                        
-export * as Transport from './Transport.js';
-export * as RtcTransport from './RtcTransport.js';
-export * as WebTransportTransport from './WebTransportTransport.js';
-export * as WebSocketTransport from './WebSocketTransport.js';
-export * as InputLog from './InputLog.js';
-export * as ClockSync from './ClockSync.js';
-export * as Desync from './Desync.js';
-export * as Lobby from './Lobby.js';
-export * as Replicate from './Replicate.js';
-export * as Interpolate from './Interpolate.js';
-export * as Rpc from './Rpc.js';
-export * as Interest from './Interest.js';
-export * as LobbyProtocol from './LobbyProtocol.js';
-export * as RpcReliable from './RpcReliable.js';
+export * as Transport from './Transport.js?v=6931e6d707';
+export * as RtcTransport from './RtcTransport.js?v=6931e6d707';
+export * as WebTransportTransport from './WebTransportTransport.js?v=6931e6d707';
+export * as WebSocketTransport from './WebSocketTransport.js?v=6931e6d707';
+export * as InputLog from './InputLog.js?v=6931e6d707';
+export * as ClockSync from './ClockSync.js?v=6931e6d707';
+export * as Desync from './Desync.js?v=6931e6d707';
+export * as Lobby from './Lobby.js?v=6931e6d707';
+export * as Replicate from './Replicate.js?v=6931e6d707';
+export * as Interpolate from './Interpolate.js?v=6931e6d707';
+export * as Rpc from './Rpc.js?v=6931e6d707';
+export * as Interest from './Interest.js?v=6931e6d707';
+export * as LobbyProtocol from './LobbyProtocol.js?v=6931e6d707';
+export * as RpcReliable from './RpcReliable.js?v=6931e6d707';
 export {
   ROOM_CODE_ALPHABET,
   generateRoomCode,
@@ -45,7 +45,7 @@ export {
   encodeInputPacket,
   decodeInputPacket,
   RoomSession,
-} from './RoomSession.js';
+} from './RoomSession.js?v=6931e6d707';
              
                   
                    

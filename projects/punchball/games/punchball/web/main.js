@@ -14,19 +14,19 @@ import {
                    
                          
                       
-} from '../src/sim.js';
-import { createAiState, updateAi,                   } from '../src/ai.js';
-import { THEME } from '../src/theme.js';
-import { ArenaEffects } from './effects.js';
-import { InputCollector } from './input.js';
+} from '../src/sim.js?v=6931e6d707';
+import { createAiState, updateAi,                   } from '../src/ai.js?v=6931e6d707';
+import { THEME } from '../src/theme.js?v=6931e6d707';
+import { ArenaEffects } from './effects.js?v=6931e6d707';
+import { InputCollector } from './input.js?v=6931e6d707';
 import {
   PunchballOnlineSession,
   getInviteRoomCodeFromSearch,
   sanitizeRoomCode,
-} from './net.js';
-import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js';
-import { createSplashScreen } from '../../../packages/ui/SplashScreen.js';
-import { PunchballRenderer,                    } from './renderer.js';
+} from './net.js?v=6931e6d707';
+import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=6931e6d707';
+import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=6931e6d707';
+import { PunchballRenderer,                    } from './renderer.js?v=6931e6d707';
 
                                                          
                                                   
@@ -381,6 +381,12 @@ async function main()                {
     onPeerDisconnectedDuringMatch: () => {
       pausedByRemote = false;
       lobbyNotice = 'OPPONENT DISCONNECTED';
+      openLobby();
+    },
+    onDesync: () => {
+      pausedByRemote = false;
+      netSession.leaveOnlineMatch(true);
+      lobbyNotice = 'VERSION MISMATCH OR DESYNC — REFRESH BOTH DEVICES';
       openLobby();
     },
   });

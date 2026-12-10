@@ -3,7 +3,7 @@
 // own column of the same layout. Values are little-endian float32, one column = `stride` floats per slot.
 // Packet: u32 section count, then per section: u16 name length, name (UTF-8), u32 stride, u32 run count,
 // then per run: u32 start slot, u32 slot count, and count*stride float32 values.
-import { coalesceDirtySlots } from "../runtime/DirtyRanges.js";
+import { coalesceDirtySlots } from "../runtime/DirtyRanges.js?v=6931e6d707";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

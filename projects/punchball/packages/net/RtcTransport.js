@@ -1,7 +1,7 @@
 // WebRTC DataChannel adapter for the Transport interface. Default channel is unordered and unreliable (maxRetransmits 0),
 // the usual choice for per-tick netcode where a late packet is worse than a lost one. Pass ordered/reliable options
 // for state that must arrive in order. Sends made before the channel opens are held and flushed on open.
-import { Transport } from "./Transport.js";
+import { Transport } from "./Transport.js?v=6931e6d707";
 
 export const RTC_UNRELIABLE = Object.freeze({ ordered: false, maxRetransmits: 0 });
 
