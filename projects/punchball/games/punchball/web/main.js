@@ -54,7 +54,7 @@ async function main() {
     }
     const autostart = new URLSearchParams(location.search).get('autostart') === '1';
     const splash = createSplashScreen({
-        logoUrl: '../../../assets/StartupLogo.png',
+        logoUrl: './assets/StartupLogo.png',
         logoAlt: 'Ducklin',
         logoMaxWidthPx: 320,
         background: '#000',
@@ -74,7 +74,7 @@ async function main() {
     const renderer = new PunchballRenderer(canvas);
     try {
         splash.setProgress(0.25);
-        const svgRes = await fetch('../../../assets/ArenaHudFrame.svg');
+        const svgRes = await fetch('./assets/ArenaHudFrame.svg');
         if (!svgRes.ok) throw new Error(`Failed to fetch ArenaHudFrame.svg: ${svgRes.status}`);
         const svgText = await svgRes.text();
         splash.setProgress(0.65);
@@ -144,12 +144,12 @@ async function main() {
             wrap.className = 'logo-layer';
             wrap.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${scale.toFixed(4)})`;
             wrap.style.filter = `brightness(${(0.28 - progress * 0.2).toFixed(3)})`;
-            wrap.innerHTML = `<img src="../../../assets/PunchballLogoPunch.png" alt="" /><img class="ball-part" src="../../../assets/PunchballLogoBall.png" alt="" />`;
+            wrap.innerHTML = `<img src="./assets/PunchballLogoPunch.png" alt="" /><img class="ball-part" src="./assets/PunchballLogoBall.png" alt="" />`;
             container.appendChild(wrap);
         }
         const face = document.createElement('div');
         face.className = 'logo-layer logo-face';
-        face.innerHTML = `<img src="../../../assets/PunchballLogoPunch.png" alt="PUNCHBALL" /><img class="ball-part" src="../../../assets/PunchballLogoBall.png" alt="" />`;
+        face.innerHTML = `<img src="./assets/PunchballLogoPunch.png" alt="PUNCHBALL" /><img class="ball-part" src="./assets/PunchballLogoBall.png" alt="" />`;
         container.appendChild(face);
     };
     buildLogoLayers(logoStack);
