@@ -2,7 +2,7 @@
 // Client -> server: {type: "join", name} | {type: "ready", ready} | {type: "leave"} | {type: "start"}
 // Server -> client: {type: "state", state} after every accepted command, or {type: "error", code, message} to the sender.
 // The server binds each transport to one player name at join, so later commands cannot act for another player.
-import { Lobby, LobbyError } from "./Lobby.js?v=7956201898";
+import { Lobby, LobbyError } from "./Lobby.js?v=3850c8926f";
                                                 
 
                                  
@@ -41,7 +41,7 @@ export class LobbyServer {
   constructor(lobby       , hooks                   = {}) {
     this.lobby = lobby;
     this.hooks = { onJoin: () => {}, onLeave: () => {}, ...hooks };
-    /** @type {Map<import("./Transport.js?v=7956201898").Transport, string | null>} */
+    /** @type {Map<import("./Transport.js?v=3850c8926f").Transport, string | null>} */
     this.links = new Map();
     this.hostBound = false;
   }
@@ -134,7 +134,7 @@ export class LobbyClient {
   state                      ;
   transport                ;
   /**
-   * @param {import("./Transport.js?v=7956201898").Transport} transport
+   * @param {import("./Transport.js?v=3850c8926f").Transport} transport
    * @param {(state: object) => void} [onState] called with each state broadcast
    */
   constructor(transport                , onState                                 = () => {}) {

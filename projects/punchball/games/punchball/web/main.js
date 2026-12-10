@@ -18,19 +18,19 @@ import {
                    
                          
                       
-} from '../src/sim.js?v=7956201898';
-import { createAiState, updateAi,                   } from '../src/ai.js?v=7956201898';
-import { THEME } from '../src/theme.js?v=7956201898';
-import { ArenaEffects } from './effects.js?v=7956201898';
-import { InputCollector } from './input.js?v=7956201898';
+} from '../src/sim.js?v=3850c8926f';
+import { createAiState, updateAi,                   } from '../src/ai.js?v=3850c8926f';
+import { THEME } from '../src/theme.js?v=3850c8926f';
+import { ArenaEffects } from './effects.js?v=3850c8926f';
+import { InputCollector } from './input.js?v=3850c8926f';
 import {
   PunchballOnlineSession,
   getInviteRoomCodeFromSearch,
   sanitizeRoomCode,
-} from './net.js?v=7956201898';
-import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=7956201898';
-import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=7956201898';
-import { PunchballRenderer,                    } from './renderer.js?v=7956201898';
+} from './net.js?v=3850c8926f';
+import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=3850c8926f';
+import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=3850c8926f';
+import { PunchballRenderer,                    } from './renderer.js?v=3850c8926f';
 
                                                                  
                                                   
@@ -174,6 +174,7 @@ async function main()                {
   const mpLeftEl = document.getElementById('match-point-left') ;
   const mpRightEl = document.getElementById('match-point-right') ;
   const deuceBannerEl = document.getElementById('deuce-banner') ;
+  const youIndicatorEl = document.getElementById('you-indicator') ;
   const countdownEl = document.getElementById('countdown-text') ;
   const logoStack = document.getElementById('logo-stack') ;
   const lobbyLogoStack = document.getElementById('lobby-logo-stack') ;
@@ -809,6 +810,36 @@ async function main()                {
       deuceBannerEl.style.left = '50%';
       deuceBannerEl.style.top = pillTop;
       deuceBannerEl.style.fontSize = `${pillFontPx}px`;
+    }
+
+    // "YOU" + pulsing arrow over local player during kickoff and serve countdowns
+    let localSide             = -1;
+    if (showHudBadges) {
+      if (netSession.inOnlineMatch) {
+        localSide = netSession.isHost ? 0 : 1;
+      } else if (leftChoice.kind !== 'ai' && rightChoice.kind === 'ai') {
+        localSide = 0;
+      } else if (rightChoice.kind !== 'ai' && leftChoice.kind === 'ai') {
+        localSide = 1;
+      }
+    }
+    const kickoffAlpha = renderSim.tick < 260 ? Math.min(1, (260 - renderSim.tick) / 45) : 0;
+    const serveAlpha = renderSim.countdownTicks > 0 ? 1 : 0;
+    const youAlpha = localSide >= 0 ? Math.max(kickoffAlpha, serveAlpha) : 0;
+    if (youAlpha > 0.01 && localSide >= 0) {
+      const pState = localSide === 0 ? renderSim.left : renderSim.right;
+      const px = toFloat(pState.posX);
+      const py = toFloat(pState.posY);
+      const youXNorm = 0.5 + px / (CAM_HALF_W * 2);
+      const youYNorm = 0.5 - (py + 1.25) / (CAM_HALF_H * 2);
+      youIndicatorEl.style.display = 'flex';
+      youIndicatorEl.className = localSide === 0 ? 'cyan' : 'pink';
+      youIndicatorEl.style.left = `${youXNorm * 100}%`;
+      youIndicatorEl.style.top = `${youYNorm * 100}%`;
+      youIndicatorEl.style.opacity = youAlpha.toFixed(2);
+      youIndicatorEl.style.fontSize = `${Math.max(12, Math.round(cssH * 0.024))}px`;
+    } else {
+      youIndicatorEl.style.display = 'none';
     }
 
     if (renderSim.countdownTicks > 0 && screen === 'match') {

@@ -130,6 +130,45 @@
     text-shadow: 5px 5px 0 rgba(0, 0, 0, 0.92);
   }
 
+  @keyframes youBob {
+    0%, 100% { transform: translate(-50%, -100%) translateY(0); }
+    50% { transform: translate(-50%, -100%) translateY(-10%); }
+  }
+  #you-indicator {
+    display: none;
+    position: absolute;
+    transform: translate(-50%, -100%);
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+    animation: youBob 0.72s ease-in-out infinite;
+  }
+  #you-tag {
+    padding: 0.08em 0.45em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.05;
+    background: rgba(3, 7, 17, 0.88);
+  }
+  #you-indicator.cyan #you-tag {
+    color: #00e5ff;
+    border: 2px solid #00e5ff;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.65);
+  }
+  #you-indicator.pink #you-tag {
+    color: #ff2a85;
+    border: 2px solid #ff2a85;
+    box-shadow: 0 0 14px rgba(255, 42, 133, 0.65);
+  }
+  #you-arrow {
+    width: 1.15em;
+    height: 0.72em;
+    display: block;
+  }
+  #you-indicator.cyan #you-arrow { fill: #00e5ff; filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.9)); }
+  #you-indicator.pink #you-arrow { fill: #ff2a85; filter: drop-shadow(0 0 8px rgba(255, 42, 133, 0.9)); }
+
   /* Fixed 1920x1080 16:9 UI stage scaled uniformly into the letterboxed game rect */
   #ui-stage {
     position: fixed;
@@ -810,6 +849,10 @@
   <div id="match-point-left" class="hud-pill">MATCH POINT</div>
   <div id="match-point-right" class="hud-pill">MATCH POINT</div>
   <div id="deuce-banner" class="hud-pill">DEUCE • +2</div>
+  <div id="you-indicator" class="cyan">
+    <div id="you-tag">YOU</div>
+    <svg id="you-arrow" viewBox="0 0 24 14"><polygon points="0,0 24,0 12,14"/></svg>
+  </div>
   <div id="countdown-text">3</div>
 </div>
 
@@ -1010,6 +1053,6 @@
     stage.style.visibility = 'visible';
   })();
 </script>
-<script type="module" src="./games/punchball/web/main.js?v=7956201898"></script>
+<script type="module" src="./games/punchball/web/main.js?v=3850c8926f"></script>
 </body>
 </html>

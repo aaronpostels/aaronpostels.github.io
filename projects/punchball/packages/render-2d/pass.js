@@ -2,16 +2,16 @@
                                                                      
 
 export const SHADERS_2D = Object.freeze({
-  sprite2d: new URL('./shaders/sprite_2d.wgsl?v=7956201898', import.meta.url),
-  sprite2dInstanced: new URL('./shaders/sprite_2d_instanced.wgsl?v=7956201898', import.meta.url),
-  tile2d: new URL('./shaders/tile_2d.wgsl?v=7956201898', import.meta.url),
-  shape2d: new URL('./shaders/shape_2d.wgsl?v=7956201898', import.meta.url),
-  line2d: new URL('./shaders/line_2d.wgsl?v=7956201898', import.meta.url),
-  text2d: new URL('./shaders/text_2d.wgsl?v=7956201898', import.meta.url),
-  light2d: new URL('./shaders/light_2d.wgsl?v=7956201898', import.meta.url),
-  particles2dStep: new URL('./shaders/particles_2d_step.wgsl?v=7956201898', import.meta.url),
-  particles2dDraw: new URL('./shaders/particles_2d_draw.wgsl?v=7956201898', import.meta.url),
-  blit2d: new URL('./shaders/blit_2d.wgsl?v=7956201898', import.meta.url),
+  sprite2d: new URL('./shaders/sprite_2d.wgsl?v=3850c8926f', import.meta.url),
+  sprite2dInstanced: new URL('./shaders/sprite_2d_instanced.wgsl?v=3850c8926f', import.meta.url),
+  tile2d: new URL('./shaders/tile_2d.wgsl?v=3850c8926f', import.meta.url),
+  shape2d: new URL('./shaders/shape_2d.wgsl?v=3850c8926f', import.meta.url),
+  line2d: new URL('./shaders/line_2d.wgsl?v=3850c8926f', import.meta.url),
+  text2d: new URL('./shaders/text_2d.wgsl?v=3850c8926f', import.meta.url),
+  light2d: new URL('./shaders/light_2d.wgsl?v=3850c8926f', import.meta.url),
+  particles2dStep: new URL('./shaders/particles_2d_step.wgsl?v=3850c8926f', import.meta.url),
+  particles2dDraw: new URL('./shaders/particles_2d_draw.wgsl?v=3850c8926f', import.meta.url),
+  blit2d: new URL('./shaders/blit_2d.wgsl?v=3850c8926f', import.meta.url),
 });
 
                                           

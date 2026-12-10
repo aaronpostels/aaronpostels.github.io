@@ -2,7 +2,7 @@
 // custom 2D materials, additive blend, depth24plus-stencil8 trail masking,
 // Trail2D ribbons, camera rotation + 16:9 letterboxing, and offscreen rgba16float post-process.
 
-import { loadWgsl } from '../../../packages/render-core/wgsl.js?v=7956201898';
+import { loadWgsl } from '../../../packages/render-core/wgsl.js?v=3850c8926f';
 import {
   Renderer2D,
   TRAIL2D_VERTEX_LAYOUT,
@@ -10,7 +10,7 @@ import {
   computeLetterboxViewport,
                       
                        
-} from '../../../packages/render-2d/index.js?v=7956201898';
+} from '../../../packages/render-2d/index.js?v=3850c8926f';
 import {
   MAX_BLOCK_HEALTH,
   SHIELD_BASE_Y,
@@ -18,11 +18,11 @@ import {
   SHIELD_STEP_Y,
   toFloat,
                          
-} from '../src/sim.js?v=7956201898';
-import { THEME,           } from '../src/theme.js?v=7956201898';
-import { FACET_FLOATS_PER_VERTEX, FacetedBackground } from './faceted_bg.js?v=7956201898';
-import { buildHudBorderFromSvg,                        } from './hud_border.js?v=7956201898';
-import {                    updatePlayerVisual } from './effects.js?v=7956201898';
+} from '../src/sim.js?v=3850c8926f';
+import { THEME,           } from '../src/theme.js?v=3850c8926f';
+import { FACET_FLOATS_PER_VERTEX, FacetedBackground } from './faceted_bg.js?v=3850c8926f';
+import { buildHudBorderFromSvg,                        } from './hud_border.js?v=3850c8926f';
+import {                    updatePlayerVisual } from './effects.js?v=3850c8926f';
 
 const TARGET_ASPECT = 16 / 9;
 const ORTHO_SIZE = 6.3; // CountdownScreenEffect2D.OrthoSize
@@ -131,16 +131,16 @@ export class PunchballRenderer {
       trailMaskCode,
       screenEffectCode,
     ] = await Promise.all([
-      loadWgsl(new URL('../shaders/faceted_bg.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/flat_poly.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/additive_glow.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/geometric_player.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/goal_wall_block.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/stylized_ball.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/hud_glow_line.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/score_mark_glow.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/trail_mask.wgsl?v=7956201898', import.meta.url), { validate: true }),
-      loadWgsl(new URL('../shaders/screen_effect.wgsl?v=7956201898', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/faceted_bg.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/flat_poly.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/additive_glow.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/geometric_player.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/goal_wall_block.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/stylized_ball.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/hud_glow_line.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/score_mark_glow.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/trail_mask.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
+      loadWgsl(new URL('../shaders/screen_effect.wgsl?v=3850c8926f', import.meta.url), { validate: true }),
     ]);
 
     const meshes = new Map                                                                                 ();

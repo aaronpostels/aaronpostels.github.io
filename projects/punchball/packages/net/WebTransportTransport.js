@@ -1,7 +1,7 @@
 // WebTransport adapter for the Transport interface, over unreliable datagrams. The session is any object with the
 // WebTransport surface: `ready` (promise), `datagrams.readable/writable`, and `close()`. Sends wait for `ready`.
 // A failed write or a closed session marks the link closed; the caller can then fall back (see Transport.test.ts).
-import { Transport } from "./Transport.js?v=7956201898";
+import { Transport } from "./Transport.js?v=3850c8926f";
 
                                          
                                           
