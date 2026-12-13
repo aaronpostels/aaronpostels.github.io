@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Play Punchball! build 20abd42 | ducklin.de</title>
+<title>Play Punchball! v1.4.2 | ducklin.de</title>
 <link rel="icon" type="image/png" href="./assets/StartupLogo.png">
 <style>
   @font-face {
@@ -53,20 +53,15 @@
   }
   #btn-fullscreen.visible { display: flex; align-items: center; gap: 6px; }
 
-  #build-version {
-    position: fixed;
-    right: max(12px, env(safe-area-inset-right));
-    bottom: max(10px, env(safe-area-inset-bottom));
-    padding: 4px 8px;
-    background: rgba(4, 8, 17, 0.72);
-    border: 1px solid rgba(112, 128, 153, 0.55);
-    border-radius: 6px;
-    color: rgba(226, 232, 240, 0.85);
-    font-size: 11px;
+  #game-version {
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    color: rgba(226, 232, 240, 0.55);
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
     pointer-events: none;
-    z-index: 300;
   }
 
   #boot-status {
@@ -1069,7 +1064,6 @@
 <div id="boot-curtain" style="position:fixed;inset:0;background:#000;z-index:9997;"></div>
 <canvas id="c"></canvas>
 <button id="btn-fullscreen" type="button" aria-label="Toggle Fullscreen">⛶ FULLSCREEN</button>
-<div id="build-version">BUILD 20abd42</div>
 <div id="boot-status" style="display:none"></div>
 
 <div id="hud-layer">
@@ -1135,6 +1129,7 @@
     </div>
   </div>
   <div id="controls-hint" class="controls-hint">MOVE: A/D or ARROWS &nbsp;•&nbsp; JUMP: SPACE/W/UP &nbsp;•&nbsp; PUNCH: F / CLICK / ENTER &nbsp;•&nbsp; ESC: PAUSE</div>
+  <div id="game-version">v1.4.2</div>
 </div>
 
 <div id="lobby-overlay">
