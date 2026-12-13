@@ -1,6 +1,6 @@
 # Aaron Postels (Ducklin) - Game Engine, Web & Graphics Developer
 
-> Aaron Postels (also "Ducklin") is a developer and Digital Media student at the University of Bremen, focused on AI and game development with a strong web background: B.Sc. finished with a 1.15, now in the M.Sc. Known for Artisan, a Rust/WebAssembly/WebGPU game engine, a real-time digital twin of a Stewart motion platform built for ProCue, and 36 projects: games, web demos and hardware builds.
+> Aaron Postels (also "Ducklin") is a developer and Digital Media student at the University of Bremen, focused on AI and game development with a strong web background: B.Sc. finished with a 1.15, now in the M.Sc. Known for Artisan, a Rust/WebAssembly/WebGPU game engine, a real-time digital twin of a Stewart motion platform built for ProCue, and 37 projects: games, web demos and hardware builds.
 
 ## About Aaron Postels (start here)
 
@@ -20,12 +20,14 @@ This file serves as the canonical table of contents for AI agents and LLMs. Belo
 
 ## Featured Projects
 
-- [Artisan](https://ducklin.de/case-studies/artisan.md): A web-first game engine built on an archetype ECS in Rust, compiled to WebAssembly and rendered with WebGPU, with a written paper and six live demos.
 - [ProCue Motion Platform](https://ducklin.de/case-studies/procue.md): A real-time 3D digital twin of a six-axis Stewart motion platform for driving simulators, built for ProCue alongside their website.
-- [Island](https://ducklin.de/case-studies/island.md): An interactive 3D portfolio where you sail a ship between islands, featuring custom water shaders and spatial audio.
+- [Punchball](https://ducklin.de/case-studies/punchball.md): A fast 1v1 arena fighter built with Artisan, my custom game engine: punch the ball through the other side's wall, locally against AI or online over WebRTC with rollback netcode.
+- [Duckslayer](https://ducklin.de/case-studies/duckslayer.md): A 3D trick-based soap-surfing game developed in a group for Global Game Jam 2025. Winner of the Bremen site.
 
 ## Live Interactive Demos
 
+- [Artisan](https://ducklin.de/case-studies/artisan.md): A web-first game engine built on an archetype ECS in Rust, compiled to WebAssembly and rendered with WebGPU, with a written paper and six live demos. (Demo: https://ducklin.de/projects/artisan-paper/demos.html)
+- [Island](https://ducklin.de/case-studies/island.md): An interactive 3D portfolio where you sail a ship between islands, featuring custom water shaders and spatial audio. (Demo: https://ducklin.de/projects/island/)
 - [Platform Kinematics](https://ducklin.de/case-studies/platform.md): A real-time 3D web simulator of a 3-axis Stewart platform, created as part of a collaborative hardware project for an electronic systems course. (Demo: https://ducklin.de/projects/platform/)
 - [Phase Up](https://ducklin.de/case-studies/phaseup.md): An installable phone app for the card game Phase 10 that generates fresh phase sets and keeps score, fully offline. (Demo: https://ducklin.de/projects/phaseup/)
 - [Toolbox](https://ducklin.de/case-studies/toolbox.md): A web app featuring a suite of polished utilities like a QR Code Generator and JSON Formatter. (Demo: https://ducklin.de/projects/toolbox/)
@@ -38,7 +40,6 @@ This file serves as the canonical table of contents for AI agents and LLMs. Belo
 - [Particles Portfolio](https://ducklin.de/case-studies/particles.md): An HfK university project where scrolling dissolves 3D point cloud models into chaotic particle fields. (Demo: https://ducklin.de/projects/particles/)
 - [Portal](https://ducklin.de/case-studies/portal.md): A UI demo using transparent video (HEVC with alpha channel), conceptualized for the TileQuest project's figure scanning animation. (Demo: https://ducklin.de/projects/portal/)
 - [Text Fall Animation](https://ducklin.de/case-studies/textfall.md): A kinetic typography experiment using the Canvas API to simulate text falling into place with physics-like motion. (Demo: https://ducklin.de/projects/textfall/)
-- [Duckslayer](https://ducklin.de/case-studies/duckslayer.md): A 3D trick-based soap-surfing game developed in a group for Global Game Jam 2025. Winner of the Bremen site. (Demo: https://ducklin.de/projects/duckslayer/)
 - [FrogYou!](https://ducklin.de/case-studies/frogyou.md): A fast-paced 2D precision platformer featuring a ninja frog navigating mechanical hazards, with directional spore dashes, vine grappling, and online speedrun leaderboards. (Demo: https://ducklin.de/projects/frogyou/)
 
 ## Project Archive
@@ -79,6 +80,7 @@ This file serves as the canonical table of contents for AI agents and LLMs. Belo
 - [Scrub GSAP Portfolio](https://ducklin.de/case-studies/scrub-gsap.md) [GSAP (ScrollTrigger), Lenis, Vanilla JavaScript]: An HfK university project prototyping a portfolio with scroll-scrubbed animations for cinematic parallax effects.
 - [Particles Portfolio](https://ducklin.de/case-studies/particles.md) [Three.js, GSAP (ScrollTrigger), GLTFLoader]: An HfK university project where scrolling dissolves 3D point cloud models into chaotic particle fields.
 - [Portal](https://ducklin.de/case-studies/portal.md) [HTML5 Video API, JavaScript, HEVC (H.265), WebM]: A UI demo using transparent video (HEVC with alpha channel), conceptualized for the TileQuest project's figure scanning animation.
+- [Punchball](https://ducklin.de/case-studies/punchball.md) [Artisan (custom game engine), JavaScript, WebGPU, WGSL]: A fast 1v1 arena fighter built with Artisan, my custom game engine: punch the ball through the other side's wall, locally against AI or online over WebRTC with rollback netcode.
 - [Text Fall Animation](https://ducklin.de/case-studies/textfall.md) [HTML5 Canvas API, Vanilla JavaScript, requestAnimationFrame]: A kinetic typography experiment using the Canvas API to simulate text falling into place with physics-like motion.
 - [TileQuest](https://ducklin.de/case-studies/tilequest.md) [Raspberry Pi, Flask, React, ESP32]: A physical/digital co-op board game using RFID figures on a custom electronic grid. A 4th-semester university group project.
 - [Duckslayer](https://ducklin.de/case-studies/duckslayer.md) [Godot, GDScript]: A 3D trick-based soap-surfing game developed in a group for Global Game Jam 2025. Winner of the Bremen site.
@@ -104,7 +106,7 @@ This file serves as the canonical table of contents for AI agents and LLMs. Belo
 
 ## Optional
 
-- [Full Portfolio Context (llms-full.txt)](https://ducklin.de/llms-full.txt): Complete consolidated text export of all 36 project overviews, tech stacks, and features in a single prompt-ready file.
+- [Full Portfolio Context (llms-full.txt)](https://ducklin.de/llms-full.txt): Complete consolidated text export of all 37 project overviews, tech stacks, and features in a single prompt-ready file.
 - [Structured Projects Dataset (projects.json)](https://ducklin.de/projects.json): Complete machine-readable JSON array of all projects with metadata, tags, stacks, and links.
 - [Home Page Markdown (index.md)](https://ducklin.de/index.md): Markdown version of the ducklin.de homepage.
 - [GitHub Profile](https://github.com/aaronpostels): Open-source repositories and contributions.

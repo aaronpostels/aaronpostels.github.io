@@ -51,4 +51,4 @@ Main focus (strongest first): AI, game development, web development. Also: robot
 
 ## Work
 
-36 projects with case studies: https://ducklin.de/llms.txt
+37 projects with case studies: https://ducklin.de/llms.txt

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <title>Punchball | 1v1 Arena Fighter Built with Artisan Case Study</title>
+    <meta name="description" content="A case study on Punchball, a fast 1v1 arena fighter for the browser with a deterministic 60 Hz simulation, a custom WebGPU renderer, and online play over WebRTC with rollback netcode."/>
+    <link rel="canonical" href="https://ducklin.de/case-studies/punchball.html" />
+    <link rel="alternate" type="text/markdown" href="./punchball.md" title="Case Study Markdown" />
+    <link rel="describedby" href="../llms.txt" type="text/markdown" title="LLM Overview" />
+    <meta property="og:title" content="Punchball | 1v1 Arena Fighter Built with Artisan Case Study" />
+    <meta property="og:description" content="A case study on Punchball, a fast 1v1 arena fighter for the browser with a deterministic 60 Hz simulation, a custom WebGPU renderer, and online play over WebRTC with rollback netcode." />
+    <meta property="og:type" content="article" /><meta property="og:url" content="https://ducklin.de/case-studies/punchball.html" />
+    <meta property="og:image" content="https://ducklin.de/images/punchball_thumbnail.webp" />
+    <meta property="og:site_name" content="Ducklin Portfolio" /><meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Punchball | 1v1 Arena Fighter Built with Artisan Case Study" />
+    <meta name="twitter:description" content="A case study on Punchball, a fast 1v1 arena fighter for the browser with a deterministic 60 Hz simulation, a custom WebGPU renderer, and online play over WebRTC with rollback netcode." />
+    <meta name="twitter:image" content="https://ducklin.de/images/punchball_thumbnail.webp" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Punchball","description":"A case study on Punchball, a fast 1v1 arena fighter for the browser with a deterministic 60 Hz simulation, a custom WebGPU renderer, and online play over WebRTC with rollback netcode.","image":"https://ducklin.de/images/punchball_thumbnail.webp","author":{"@type":"Person","name":"Aaron Postels","url":"https://ducklin.de"}}</script>
+    <link rel="stylesheet" href="../css/page.css" />
+</head>
+<body>
+    <header class="bar"><a class="back" href="../index.html"><img src="../images/aaron_postels_profile_2x.webp" alt="" width="36" height="36"><span><b>Aaron Postels</b><small>Back to portfolio</small></span></a><nav class="soc" aria-label="Social profiles"><a href="https://github.com/aaronpostels" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg></a><a href="https://www.linkedin.com/in/aaronpostels" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 2h-17A1.5 1.5 0 0 0 2 3.5v17A1.5 1.5 0 0 0 3.5 22h17a1.5 1.5 0 0 0 1.5-1.5v-17A1.5 1.5 0 0 0 20.5 2zM8 19H5v-9h3zM6.5 8.25A1.75 1.75 0 1 1 8.3 6.5a1.78 1.78 0 0 1-1.8 1.75zM19 19h-3v-4.74c0-1.42-.6-1.93-1.38-1.93A1.74 1.74 0 0 0 13 14.19V19h-3v-4.74c0-1.42-.6-1.93-1.38-1.93A1.74 1.74 0 0 0 13 14.19V19h-3v-9h2.9v1.3a3.11 3.11 0 0 1 2.7-1.4c1.55 0 3.36.86 3.36 3.66z"/></svg></a><a href="https://www.instagram.com/apos.tels/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"/></svg></a></nav></header>
+    <header class="case-study-header" style="--bg-image: url('../images/punchball_thumbnail.webp');">
+        <h1>Punchball</h1><p>A 1v1 Arena Fighter Built with Artisan</p>
+        <div class="case-study-links">
+            <a href="../projects/punchball/" target="_blank" class="btn btn-primary">Play in Browser</a>
+        </div>
+    </header>
+    <main class="case-study-main">
+        <section><h2>Project Overview</h2><p>Punchball is a fast 1v1 arena fighter that runs entirely in the browser. Two players on opposite sides of an arena punch a shared ball back and forth, trying to smash through the other side's segmented goal wall. Every hit speeds the ball up and damages the wall, so rallies escalate until a wall breaks and a point is scored. The first to 11 points, with a two-point lead by default, wins the match.</p><p>Punchball is built with <a href="./artisan.html">Artisan</a>, my custom web-first game engine. Under the hood the game is split into a pure simulation and a renderer provided by the engine. The simulation is deterministic fixed-point code running at a fixed 60 Hz, with no floating point and no rendering in it, which makes matches reproducible and is the foundation for online play. The renderer is a custom WebGPU pipeline built on Artisan's 2D rendering, with WGSL shaders for the faceted background, glowing players and ball, trails, particles, screen effects, and the arena HUD frame.</p><p>Punchball can be played locally against an AI opponent in three difficulty levels, with a second player on keyboard, gamepad, or touch. Online matches run over WebRTC peer-to-peer connections with rollback netcode on top of the deterministic simulation, using a small Cloudflare Worker for room signaling. Match rules such as points to win, ball speed and damage, wall regeneration, and gravity can be tuned freely or picked from presets like Turbo, One-Shot, and Zero-G.</p></section>
+
+        <section class="case-study-gallery">
+            <h2>Gallery</h2>
+            <div class="gallery-grid">
+                <a href="../images/punchball_thumbnail.webp">
+                    <img src="../images/punchball_thumbnail.webp" alt="Punchball main menu with a live AI attract match behind it" loading="lazy" width="600">
+                </a>
+                <a href="../images/punchball_1.webp">
+                    <img src="../images/punchball_1.webp" alt="The ball bursting through the broken pink goal wall" loading="lazy" width="600">
+                </a>
+                <a href="../images/punchball_2.webp">
+                    <img src="../images/punchball_2.webp" alt="Online lobby room waiting for the second player" loading="lazy" width="600">
+                </a>
+                <a href="../images/punchball_3.webp">
+                    <img src="../images/punchball_3.webp" alt="Match rules editor with presets and sliders" loading="lazy" width="600">
+                </a>
+            </div>
+        </section>
+
+        <section><h2>Tech Stack</h2><ul class="tech-stack-list"><li>Artisan (custom game engine)</li><li>JavaScript</li><li>WebGPU</li><li>WGSL</li><li>WebRTC</li><li>Cloudflare Workers</li></ul></section>
+
+        <section><h2>Key Features</h2><ul><li><strong>Deterministic simulation:</strong> fixed-point 60 Hz sim with no floating point, so local and online matches play out identically on both machines.</li><li><strong>Built with Artisan:</strong> the game runs on my custom web-first engine Artisan, using its WebGPU 2D rendering pipeline and hand-written WGSL shaders for the faceted background, players, ball, trails, particles, and screen effects.</li><li><strong>Punch physics:</strong> every punch launches the ball, hits get faster and deal more damage, and a hit-stop effect sells the impact.</li><li><strong>Local play:</strong> AI opponents in Easy, Normal, and Hard, or a second player on gamepad or touch devices.</li><li><strong>Online matches:</strong> host a room or join by code, with rollback netcode over a WebRTC data channel, relay fallback, and a live AI attract demo running behind the menu.</li><li><strong>Tunable rules:</strong> points to win, win-by-two, ball speed, ball damage, wall regeneration, and gravity, plus presets like Standard, Turbo, One-Shot, Zero-G, and Endless.</li></ul></section>
+    </main>
+    <footer class="foot"><span>&copy; 2026 Aaron Postels</span><a href="../impressum.html">Impressum</a><a href="../datenschutz.html">Datenschutz</a></footer>
+
+    <div class="lightbox-overlay" id="lightbox">
+        <div class="lightbox-content">
+            <img src="" alt="Enlarged gallery image" id="lightbox-img">
+        </div>
+        <button class="lightbox-close" id="lightbox-close" aria-label="Close image viewer"></button>
+    </div>
+    <script src="../js/case-study.js" defer></script>
+    <script src="../js/magnet.js" defer></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Aaron Postels
 ## Full-Stack, Systems & Game Developer
 
-> Aaron Postels (also "Ducklin") is a developer and Digital Media student at the University of Bremen, focused on AI and game development with a strong web background: B.Sc. finished with a 1.15, now in the M.Sc. Known for Artisan, a Rust/WebAssembly/WebGPU game engine, a real-time digital twin of a Stewart motion platform built for ProCue, and 36 projects: games, web demos and hardware builds.
+> Aaron Postels (also "Ducklin") is a developer and Digital Media student at the University of Bremen, focused on AI and game development with a strong web background: B.Sc. finished with a 1.15, now in the M.Sc. Known for Artisan, a Rust/WebAssembly/WebGPU game engine, a real-time digital twin of a Stewart motion platform built for ProCue, and 37 projects: games, web demos and hardware builds.
 
 ### Highlights
 - **Artisan**: web-first archetype-ECS game engine in Rust, WebAssembly (SIMD, Rayon threads) and WebGPU. Own benchmark suite against Bevy and Flecs: fastest in 20 of 34 categories. Published as a paper with 6 live demos. https://ducklin.de/case-studies/artisan.md
@@ -23,11 +23,13 @@
 - Instagram: [@apos.tels](https://www.instagram.com/apos.tels/)
 
 ### Featured Projects
-- **[Artisan](https://ducklin.de/case-studies/artisan.md)** [Live Demo](https://ducklin.de/projects/artisan-paper/demos.html): A web-first game engine built on an archetype ECS in Rust, compiled to WebAssembly and rendered with WebGPU, with a written paper and six live demos.
 - **[ProCue Motion Platform](https://ducklin.de/case-studies/procue.md)** [Live Demo](https://ducklin.de/projects/motion-platform/): A real-time 3D digital twin of a six-axis Stewart motion platform for driving simulators, built for ProCue alongside their website.
-- **[Island](https://ducklin.de/case-studies/island.md)** [Live Demo](https://ducklin.de/projects/island/): An interactive 3D portfolio where you sail a ship between islands, featuring custom water shaders and spatial audio.
+- **[Punchball](https://ducklin.de/case-studies/punchball.md)** [Live Demo](https://ducklin.de/projects/punchball/): A fast 1v1 arena fighter built with Artisan, my custom game engine: punch the ball through the other side's wall, locally against AI or online over WebRTC with rollback netcode.
+- **[Duckslayer](https://ducklin.de/case-studies/duckslayer.md)** [Live Demo](https://ducklin.de/projects/duckslayer/): A 3D trick-based soap-surfing game developed in a group for Global Game Jam 2025. Winner of the Bremen site.
 
 ### Live Interactive Demos
+- **[Artisan](https://ducklin.de/projects/artisan-paper/demos.html)** ([Case Study](https://ducklin.de/case-studies/artisan.md)): A web-first game engine built on an archetype ECS in Rust, compiled to WebAssembly and rendered with WebGPU, with a written paper and six live demos.
+- **[Island](https://ducklin.de/projects/island/)** ([Case Study](https://ducklin.de/case-studies/island.md)): An interactive 3D portfolio where you sail a ship between islands, featuring custom water shaders and spatial audio.
 - **[Platform Kinematics](https://ducklin.de/projects/platform/)** ([Case Study](https://ducklin.de/case-studies/platform.md)): A real-time 3D web simulator of a 3-axis Stewart platform, created as part of a collaborative hardware project for an electronic systems course.
 - **[Phase Up](https://ducklin.de/projects/phaseup/)** ([Case Study](https://ducklin.de/case-studies/phaseup.md)): An installable phone app for the card game Phase 10 that generates fresh phase sets and keeps score, fully offline.
 - **[Toolbox](https://ducklin.de/projects/toolbox/)** ([Case Study](https://ducklin.de/case-studies/toolbox.md)): A web app featuring a suite of polished utilities like a QR Code Generator and JSON Formatter.
@@ -40,7 +42,6 @@
 - **[Particles Portfolio](https://ducklin.de/projects/particles/)** ([Case Study](https://ducklin.de/case-studies/particles.md)): An HfK university project where scrolling dissolves 3D point cloud models into chaotic particle fields.
 - **[Portal](https://ducklin.de/projects/portal/)** ([Case Study](https://ducklin.de/case-studies/portal.md)): A UI demo using transparent video (HEVC with alpha channel), conceptualized for the TileQuest project's figure scanning animation.
 - **[Text Fall Animation](https://ducklin.de/projects/textfall/)** ([Case Study](https://ducklin.de/case-studies/textfall.md)): A kinetic typography experiment using the Canvas API to simulate text falling into place with physics-like motion.
-- **[Duckslayer](https://ducklin.de/projects/duckslayer/)** ([Case Study](https://ducklin.de/case-studies/duckslayer.md)): A 3D trick-based soap-surfing game developed in a group for Global Game Jam 2025. Winner of the Bremen site.
 - **[FrogYou!](https://ducklin.de/projects/frogyou/)** ([Case Study](https://ducklin.de/case-studies/frogyou.md)): A fast-paced 2D precision platformer featuring a ninja frog navigating mechanical hazards, with directional spore dashes, vine grappling, and online speedrun leaderboards.
 
 ### Project Archive

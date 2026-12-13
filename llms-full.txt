@@ -1,6 +1,6 @@
 # Aaron Postels (Ducklin) - Complete Engineering Portfolio & Knowledge Base
 
-> Aaron Postels (also "Ducklin") is a developer and Digital Media student at the University of Bremen, focused on AI and game development with a strong web background: B.Sc. finished with a 1.15, now in the M.Sc. Known for Artisan, a Rust/WebAssembly/WebGPU game engine, a real-time digital twin of a Stewart motion platform built for ProCue, and 36 projects: games, web demos and hardware builds.
+> Aaron Postels (also "Ducklin") is a developer and Digital Media student at the University of Bremen, focused on AI and game development with a strong web background: B.Sc. finished with a 1.15, now in the M.Sc. Known for Artisan, a Rust/WebAssembly/WebGPU game engine, a real-time digital twin of a Stewart motion platform built for ProCue, and 37 projects: games, web demos and hardware builds.
 
 ## Highlights
 - **Artisan**: web-first archetype-ECS game engine in Rust, WebAssembly (SIMD, Rayon threads) and WebGPU. Own benchmark suite against Bevy and Flecs: fastest in 20 of 34 categories. Published as a paper with 6 live demos. https://ducklin.de/case-studies/artisan.md
@@ -12,7 +12,7 @@
 - **Strength**: takes projects from first idea to finished product and connects everything they need (code, trained models, hardware, design), e.g. a game engine with paper and benchmarks, a client digital twin, a robot pipeline tested on real hardware. Takes on weird or hard ideas and finds a way to make them work.
 - **Focus**: AI (reinforcement learning, local LLMs, diffusion) and game development (Unity, Godot, Unreal Engine 5, Rust engine) are the core, alongside web development (TypeScript, React, Three.js, WebGPU). Also robotics, ESP32 hardware, 3D and design.
 
-## Profile
+# Aaron Postels - Profile
 
 > M.Sc. Digital Media student at the University of Bremen, focused on AI and game development with a strong web background. Web: https://ducklin.de/profile.html
 
@@ -65,7 +65,7 @@ Main focus (strongest first): AI, game development, web development. Also: robot
 
 ### Work
 
-36 projects with case studies: https://ducklin.de/llms.txt
+37 projects with case studies: https://ducklin.de/llms.txt
 
 
 ## Contact & Links
@@ -84,7 +84,7 @@ Main focus (strongest first): AI, game development, web development. Also: robot
 
 ---
 
-## Detailed Project Catalog (36 Projects)
+## Detailed Project Catalog (37 Projects)
 
 ### 1. Artisan
 
@@ -92,7 +92,6 @@ Main focus (strongest first): AI, game development, web development. Also: robot
 
 - **Status**: In Development
 - **Date**: 2026-08-11
-- **Featured**: Yes
 - **Categories**: Web, 3D
 - **Tech Stack**: Rust, WebAssembly, WebGPU, Rayon, TypeScript
 - **Device Support**: desktop, mobile
@@ -155,7 +154,6 @@ The demo here is the standalone 3D scene of the platform. The six leg lengths ar
 
 - **Status**: Archived
 - **Date**: 2025-09-01
-- **Featured**: Yes
 - **Categories**: Web, Three.js
 - **Tech Stack**: React Three Fiber (R3F), Three.js, GLSL (Shaders), Zustand, Howler.js
 - **Device Support**: desktop, mobile
@@ -463,7 +461,39 @@ This project demonstrates a seamless, interactive UI transition built entirely w
 
 ---
 
-### 15. Text Fall Animation
+### 15. Punchball
+
+*A 1v1 Arena Fighter Built with Artisan*
+
+- **Status**: Completed
+- **Date**: 2026-12-13
+- **Featured**: Yes
+- **Categories**: Web, Game, 2D
+- **Tech Stack**: Artisan (custom game engine), JavaScript, WebGPU, WGSL, WebRTC, Cloudflare Workers
+- **Device Support**: desktop, mobile
+- **Links**:
+  - [Live Demo](https://ducklin.de/projects/punchball/)
+  - [Case Study (HTML)](https://ducklin.de/case-studies/punchball.html)
+  - [Case Study (Markdown)](https://ducklin.de/case-studies/punchball.md)
+
+#### Overview
+Punchball is a fast 1v1 arena fighter that runs entirely in the browser. Two players on opposite sides of an arena punch a shared ball back and forth, trying to smash through the other side's segmented goal wall. Every hit speeds the ball up and damages the wall, so rallies escalate until a wall breaks and a point is scored. The first to 11 points, with a two-point lead by default, wins the match.
+
+Punchball is built with [Artisan](https://ducklin.de/artisan.html), my custom web-first game engine. Under the hood the game is split into a pure simulation and a renderer provided by the engine. The simulation is deterministic fixed-point code running at a fixed 60 Hz, with no floating point and no rendering in it, which makes matches reproducible and is the foundation for online play. The renderer is a custom WebGPU pipeline built on Artisan's 2D rendering, with WGSL shaders for the faceted background, glowing players and ball, trails, particles, screen effects, and the arena HUD frame.
+
+Punchball can be played locally against an AI opponent in three difficulty levels, with a second player on keyboard, gamepad, or touch. Online matches run over WebRTC peer-to-peer connections with rollback netcode on top of the deterministic simulation, using a small Cloudflare Worker for room signaling. Match rules such as points to win, ball speed and damage, wall regeneration, and gravity can be tuned freely or picked from presets like Turbo, One-Shot, and Zero-G.
+
+#### Key Features & Architecture
+- **Deterministic simulation:** fixed-point 60 Hz sim with no floating point, so local and online matches play out identically on both machines.
+- **Built with Artisan:** the game runs on my custom web-first engine Artisan, using its WebGPU 2D rendering pipeline and hand-written WGSL shaders for the faceted background, players, ball, trails, particles, and screen effects.
+- **Punch physics:** every punch launches the ball, hits get faster and deal more damage, and a hit-stop effect sells the impact.
+- **Local play:** AI opponents in Easy, Normal, and Hard, or a second player on gamepad or touch devices.
+- **Online matches:** host a room or join by code, with rollback netcode over a WebRTC data channel, relay fallback, and a live AI attract demo running behind the menu.
+- **Tunable rules:** points to win, win-by-two, ball speed, ball damage, wall regeneration, and gravity, plus presets like Standard, Turbo, One-Shot, Zero-G, and Endless.
+
+---
+
+### 16. Text Fall Animation
 
 *A kinetic typography experiment*
 
@@ -489,7 +519,7 @@ This project is a bespoke animation module built using the HTML5 Canvas API and 
 
 ---
 
-### 16. TileQuest
+### 17. TileQuest
 
 *A Phygital Cooperative RPG*
 
@@ -512,12 +542,13 @@ Tile Quest is a cooperative board game that blends physical interaction with the
 
 ---
 
-### 17. Duckslayer
+### 18. Duckslayer
 
 *Global Game Jam 2025 Winner*
 
 - **Status**: Completed
 - **Date**: January 2025
+- **Featured**: Yes
 - **Tech Stack**: Godot, GDScript
 - **Device Support**: desktop
 - **Links**:
@@ -540,7 +571,7 @@ The vision for Duck Slayer was to create a high-energy arcade game inspired by c
 
 ---
 
-### 18. VeinMining
+### 19. VeinMining
 
 *A Hytale mod that mines whole ore veins in one go*
 
@@ -563,7 +594,7 @@ VeinMining is a mod I made for Hytale. Hold a key while mining and it breaks the
 
 ---
 
-### 19. Bachelor Thesis: Robot Goal Celebrations
+### 20. Bachelor Thesis: Robot Goal Celebrations
 
 *Autonomous goal celebrations for a humanoid football robot*
 
@@ -595,7 +626,7 @@ Title: *Entwicklung eines ereignisgesteuerten Animationssystems für performativ
 
 ---
 
-### 20. FrogYou!
+### 21. FrogYou!
 
 *A Fast-Paced 2D Precision Platformer in Unity*
 
@@ -627,7 +658,7 @@ The game features 7 hand-crafted levels that transition from vibrant organic lan
 
 ---
 
-### 21. Flashdash
+### 22. Flashdash
 
 *An Interactive LED Installation Game*
 
@@ -650,7 +681,7 @@ The vision for Flash Dash was to transform a communal space with an engaging, ph
 
 ---
 
-### 22. Aurora
+### 23. Aurora
 
 *A Web-Based Visual Page Editor*
 
@@ -676,7 +707,7 @@ The vision for Aurora is to create a powerful, no-code visual editor for buildin
 
 ---
 
-### 23. Webbox
+### 24. Webbox
 
 *A Component-Driven Eleventy & Tailwind CSS Starter*
 
@@ -699,7 +730,7 @@ The vision for Webbox is to create a robust, reusable template that accelerates 
 
 ---
 
-### 24. Modernized Rotary Telephone
+### 25. Modernized Rotary Telephone
 
 *An Interactive Audio Guide*
 
@@ -723,7 +754,7 @@ The vision was to seamlessly blend the nostalgic, tactile experience of a vintag
 
 ---
 
-### 25. Unity ML-Agents Parkour
+### 26. Unity ML-Agents Parkour
 
 *An AI Locomotion Experiment*
 
@@ -745,7 +776,7 @@ As a project for a first-semester HfK course, the vision was to explore emergent
 
 ---
 
-### 26. Unstable Diffusion
+### 27. Unstable Diffusion
 
 *An AI-Driven Animation Experiment*
 
@@ -767,7 +798,7 @@ The vision for "Unstable Diffusion" was to explore the creative potential of gen
 
 ---
 
-### 27. HueTogether
+### 28. HueTogether
 
 *A 2D Cooperative Puzzle-Platformer*
 
@@ -790,7 +821,7 @@ The vision for Hue Together is to create a delightful and engaging two-player co
 
 ---
 
-### 28. MI2 3D Integration
+### 29. MI2 3D Integration
 
 *A VFX and Game Development Pipeline*
 
@@ -813,7 +844,7 @@ This semester-long project demonstrates a comprehensive understanding of the ent
 
 ---
 
-### 29. NPC Engine
+### 30. NPC Engine
 
 *Local Large Language Model Persona Framework*
 
@@ -840,7 +871,7 @@ It features a custom-built Web UI that provides full control over the LLM pipeli
 
 ---
 
-### 30. Reinforcement Learning Racer
+### 31. Reinforcement Learning Racer
 
 *Evolution of an Autonomous Agent*
 
@@ -867,7 +898,7 @@ By upgrading the neural network inputs from simple Raycasts to include relative 
 
 ---
 
-### 31. Gunners Gauntlet
+### 32. Gunners Gauntlet
 
 *A Pseudo-3D Arcade Shooter*
 
@@ -890,7 +921,7 @@ The vision for Gunners Gauntlet was to create a fast-paced, minimalist, top-down
 
 ---
 
-### 32. Neosliders
+### 33. Neosliders
 
 *A Minimalist Gravity-Flipping Speedrunner*
 
@@ -913,7 +944,7 @@ The vision for Neo Sliders is to create a skill-based arcade game that is easy t
 
 ---
 
-### 33. Birkenhirten
+### 34. Birkenhirten
 
 *A Top-Down Herding Game*
 
@@ -934,7 +965,7 @@ The goal for Birkenhirten was to create a simple top-down arcade game as a group
 
 ---
 
-### 34. Web Platformer
+### 35. Web Platformer
 
 *A Competitive 2D Platformer & Level Editor*
 
@@ -957,7 +988,7 @@ The vision for "The King's Canvas" is to create a competitive 2D platformer with
 
 ---
 
-### 35. Panzer
+### 36. Panzer
 
 *A Real-Time Multiplayer Arena*
 
@@ -980,7 +1011,7 @@ The vision is to create a fast-paced, 2D top-down tank arena game that is seamle
 
 ---
 
-### 36. Scribes
+### 37. Scribes
 
 *A Modern Static Site Generator for Documentation*
 
