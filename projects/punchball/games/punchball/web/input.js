@@ -1,6 +1,6 @@
 // 1:1 port of PlayerInputSource.cs for Keyboard, Mouse, Web Gamepad API, and Mobile Touch.
 
-import { TouchModalityWatcher } from '../../../packages/runtime/VirtualPad.js?v=d52a89891c';
+import { TouchModalityWatcher } from '../../../packages/runtime/VirtualPad.js?v=6be889d0';
                                                  
 
 const STICK_RADIUS = 38;

@@ -18,19 +18,19 @@ import {
                    
                          
                       
-} from '../src/sim.js?v=d52a89891c';
-import { createAiState, updateAi,                   } from '../src/ai.js?v=d52a89891c';
-import { THEME } from '../src/theme.js?v=d52a89891c';
-import { ArenaEffects } from './effects.js?v=d52a89891c';
-import { InputCollector } from './input.js?v=d52a89891c';
+} from '../src/sim.js?v=6be889d0';
+import { createAiState, updateAi,                   } from '../src/ai.js?v=6be889d0';
+import { THEME } from '../src/theme.js?v=6be889d0';
+import { ArenaEffects } from './effects.js?v=6be889d0';
+import { InputCollector } from './input.js?v=6be889d0';
 import {
   PunchballOnlineSession,
   getInviteRoomCodeFromSearch,
   sanitizeRoomCode,
-} from './net.js?v=d52a89891c';
-import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=d52a89891c';
-import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=d52a89891c';
-import { PunchballRenderer,                    } from './renderer.js?v=d52a89891c';
+} from './net.js?v=6be889d0';
+import { isMobileTouchPrimary } from '../../../packages/runtime/VirtualPad.js?v=6be889d0';
+import { createSplashScreen } from '../../../packages/ui/SplashScreen.js?v=6be889d0';
+import { PunchballRenderer,                    } from './renderer.js?v=6be889d0';
 
                                                                  
                                                   

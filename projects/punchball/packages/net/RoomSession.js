@@ -2,15 +2,15 @@
 // Composes Lobby, Transport/connectWithFallback, RtcTransport, WebSocketTransport,
 // RollbackLoop, and DesyncDetector into a fixed-step 2-player 1-byte input session.
 
-import { DesyncDetector, confirmedChecksums } from "./Desync.js?v=d52a89891c";
-import { Lobby } from "./Lobby.js?v=d52a89891c";
+import { DesyncDetector, confirmedChecksums } from "./Desync.js?v=6be889d0";
+import { Lobby } from "./Lobby.js?v=6be889d0";
                                                 
-import { RollbackLoop } from "./Rollback.js?v=d52a89891c";
-import { RTC_UNRELIABLE, RtcTransport } from "./RtcTransport.js?v=d52a89891c";
+import { RollbackLoop } from "./Rollback.js?v=6be889d0";
+import { RTC_UNRELIABLE, RtcTransport } from "./RtcTransport.js?v=6be889d0";
                                                         
-import { Transport, connectWithFallback } from "./Transport.js?v=d52a89891c";
+import { Transport, connectWithFallback } from "./Transport.js?v=6be889d0";
                                                         
-import { WebSocketTransport } from "./WebSocketTransport.js?v=d52a89891c";
+import { WebSocketTransport } from "./WebSocketTransport.js?v=6be889d0";
                                                              
 
 /** Unambiguous 32-character uppercase alphabet (excludes 0/O and 1/I). */

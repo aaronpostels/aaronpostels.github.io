@@ -1,6 +1,6 @@
 // WebSocket adapter for the Transport interface. Used for lobby traffic and relayed play. Frames are binary.
 // Sends made before the socket opens are held and flushed in order on open.
-import { Transport } from "./Transport.js?v=d52a89891c";
+import { Transport } from "./Transport.js?v=6be889d0";
 
 const OPEN = 1;
 

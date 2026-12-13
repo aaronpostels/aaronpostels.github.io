@@ -1,7 +1,7 @@
 // 1:1 port of ArenaPresentation2D, GeometricPlayerView2D, BallPresentation2D, and CountdownScreenEffect2D state.
 
-import { Trail2D } from '../../../packages/render-2d/index.js?v=d52a89891c';
-import { THEME,           } from '../src/theme.js?v=d52a89891c';
+import { Trail2D } from '../../../packages/render-2d/index.js?v=6be889d0';
+import { THEME,           } from '../src/theme.js?v=6be889d0';
 
 // --- 2D Perlin noise matching Unity Mathf.PerlinNoise ---
 const PERM = new Uint8Array(512);
